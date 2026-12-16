@@ -45,10 +45,12 @@ export function QuestScreen(props: Props) {
 function Story({ game, onExit, onCloset, record, quest }: Props & { record: PrincessRecord; quest: Quest }) {
   const audio = useAudio();
   const scenery = SCENES[quest.princessId] ?? "garden";
-  useEffect(() => audio.music(scenery), [audio, scenery]);
   useEffect(() => () => audio.hush(), [audio]);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [phase, setPhase] = useState<"asking" | "helping" | "saved" | "failed">("asking");
+  // 完成任務後，公主跳起舞來，換成她的華爾滋
+  const music = phase === "saved" ? "princess" : scenery;
+  useEffect(() => audio.music(music), [audio, music]);
   const [dress, setDress] = useState<Dress>();
   const [acting, setActing] = useState<{ move?: PrincessMove; run: number }>({ move: "wave", run: 1 });
   const move = (next: PrincessMove) => setActing(({ run }) => ({ move: next, run: run + 1 }));

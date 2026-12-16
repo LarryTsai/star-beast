@@ -24,7 +24,7 @@ const KNOCK = motion({ 4: { rotate: -3 }, 8: { rotate: 3 }, 12: {}, 18: { rotate
 
 export function PrincessArrival({ princess: knocking, onWelcome, onClose, onCloset }: Props) {
   const audio = useAudio();
-  useEffect(() => audio.music("gift"), [audio]);
+  useEffect(() => audio.music("princess"), [audio]);
   const still = useStill();
   const { width, height } = useLayout();
   // 開門後她就不在門外了，畫面仍要顯示她

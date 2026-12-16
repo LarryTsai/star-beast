@@ -90,6 +90,7 @@ const MUSIC: [MusicScene, string][] = [
   ["visit", "串門子"],
   ["evolution", "進化"],
   ["gift", "開禮物"],
+  ["princess", "公主"],
 ];
 
 const TABS = [...GROUPS.map(({ tab }) => [tab, tab] as const), ["音效", "音效"] as const, ["配樂", "配樂"] as const];

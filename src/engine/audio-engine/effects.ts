@@ -85,4 +85,5 @@ export type MusicScene =
   | "encyclopedia"
   | "visit"
   | "evolution"
-  | "gift";
+  | "gift"
+  | "princess";

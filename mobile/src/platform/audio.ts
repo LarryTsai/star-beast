@@ -36,6 +36,7 @@ const MUSIC: Record<MusicScene, AudioSource> = {
   visit: require("../../assets/music/visit.wav"),
   evolution: require("../../assets/music/evolution.wav"),
   gift: require("../../assets/music/gift.wav"),
+  princess: require("../../assets/music/princess.wav"),
 };
 /** 精靈說話或進化時，音樂壓低到這個比例 */
 const MUSIC_DUCK = 0.3;

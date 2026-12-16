@@ -22,7 +22,7 @@ import { RibbonRow } from "./QuestScreen";
 /** 選公主、換洋裝；選好就跟在小星獸身邊 */
 export function ClosetScreen({ game, onExit, onQuest }: { game: Game; onExit(): void; onQuest(): void }) {
   const audio = useAudio();
-  useEffect(() => audio.music("bedroom"), [audio]);
+  useEffect(() => audio.music("princess"), [audio]);
   useEffect(() => () => audio.hush(), [audio]);
   const { shortLandscape, tablet } = useLayout();
   const { princesses, questDays, transactions } = game.snapshot;

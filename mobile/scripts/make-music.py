@@ -18,12 +18,14 @@
 - visit：串門子，輕快有彈性的木琴
 - evolution：進化典禮，莊嚴又帶點魔法感，豎琴般的上行琶音
 - gift：開禮物，踮著腳尖的木琴加上閃亮的音樂盒，結尾往上爬製造期待
+- princess：公主，舞會上的華爾滋，弦樂加鋼片琴，中段像在轉圈圈
 
 不用任何外部音檔，沒有授權問題。想改旋律或和弦，改下面 TRACKS 裡的設定後重跑：
-  python scripts/make-music.py
+  python scripts/make-music.py [只產生這一首，例如 princess]
 """
 
 import pathlib
+import sys
 import wave
 from dataclasses import dataclass
 from typing import Callable
@@ -41,6 +43,7 @@ Dm, Em, G7 = (38, [57, 62, 65]), (40, [55, 59, 64]), (43, [55, 59, 65])
 Bb, Gm, Cf = (46, [58, 62, 65]), (43, [55, 58, 62]), (48, [55, 60, 64])
 D = (50, [54, 57, 62])
 A = (45, [57, 61, 64])
+Bm, E7 = (47, [54, 59, 62]), (40, [56, 59, 62])
 # 進化典禮用比較高、明亮的和弦位置
 Dh, Ah, Bmh, Gh = (50, [62, 66, 69]), (45, [61, 64, 69]), (47, [62, 66, 71]), (43, [62, 67, 71])
 
@@ -203,6 +206,18 @@ def gong(level: float) -> np.ndarray:
     return level * tone * np.minimum(t / 0.02, 1) * np.clip((2.5 - t) / 0.3, 0, 1)
 
 
+def ballroom(pitch: int, level: float) -> np.ndarray:
+    """鋼片琴的亮音疊上慢慢湧出來的弦樂，像舞會上的樂團"""
+    f = hz(pitch)
+    t = np.arange(int(1.7 * RATE)) / RATE
+    vibrato = 0.18 * np.minimum(t / 0.4, 1) * np.sin(2 * np.pi * 5.3 * t)
+    bow = sum(np.sin(n * (2 * np.pi * f * t + vibrato)) / n**2 for n in range(1, 5))
+    bow *= np.minimum(t / 0.09, 1) * np.exp(-t * 1.6) * np.clip((1.7 - t) / 0.4, 0, 1)
+    celesta = np.sin(2 * np.pi * f * t) + 0.2 * np.sin(2 * np.pi * 4 * f * t) * np.exp(-t * 10)
+    celesta *= np.minimum(t / 0.003, 1) * np.exp(-t * 3.5)
+    return level * (0.6 * bow + 0.6 * celesta) * np.clip((1.7 - t) / 0.1, 0, 1)
+
+
 def pad(pitches: list[int], seconds: float, level: float) -> np.ndarray:
     t = np.arange(int((seconds + 0.8) * RATE)) / RATE
     tone = sum(
@@ -233,6 +248,8 @@ class Track:
     reverb: float
     # 每小節的伴奏：(加入聲音的函式, 小節開頭秒數, 八分音符秒數, 和弦)
     accompany: Callable[[Callable[[float, np.ndarray], None], float, float, Chord], None]
+    # 一小節幾個八分音符：四拍是 8，三拍（華爾滋）是 6
+    bar_length: int = 8
 
 
 def home_accompaniment(add, start, eighth, chord):
@@ -444,6 +461,21 @@ def moon_festival_accompaniment(add, start, eighth, chord):
     if round(start / (eighth * 8)) % 2 == 1:
         for n in range(4):
             add(start + 5 * eighth + n * 0.07, chirp(4100, 4250, 0.045, 0.025))
+
+
+def princess_accompaniment(add, start, eighth, chord):
+    root, tones = chord
+    add(start, pad(tones, eighth * 6, 0.022))
+    # 蹦、恰、恰
+    bar = round(start / (eighth * 6))
+    add(start, bass(root if bar % 2 == 0 else fifth_below(root), 0.22, decay=3))
+    for step, level in ((2, 0.06), (4, 0.045)):
+        for string, tone in enumerate(tones):
+            add(start + step * eighth + string * 0.01, felt(tone, level))
+    # 每四小節一串往上的豎琴，像裙襬轉開
+    if bar % 4 == 3:
+        for n, tone in enumerate((tones[0], tones[1], tones[2], tones[0] + 12, tones[1] + 12, tones[2] + 12)):
+            add(start + n * eighth, music_box(tone + 12, 0.045 + 0.004 * n))
 
 
 TRACKS = [
@@ -882,12 +914,59 @@ TRACKS = [
         reverb=0.1,
         accompany=gift_accompaniment,
     ),
+    Track(
+        name="princess",
+        bpm=132,
+        chords=[
+            G, Bm, Em, Cf, Am, D, G, D, G, Bm, Em, E7, Am, D, G, G,
+            Cf, D, Bm, Em, Am, D, G, D, G, Bm, Em, Cf, Am, D, G, G,
+        ],
+        melody=[
+            [(74, 4), (79, 2)],
+            [(83, 4), (81, 2)],
+            [(79, 4), (76, 2)],
+            [(79, 6)],
+            [(76, 2), (81, 2), (84, 2)],
+            [(83, 2), (81, 2), (78, 2)],
+            [(79, 4), (74, 2)],
+            [(81, 4), (None, 2)],
+            [(74, 4), (79, 2)],
+            [(83, 4), (86, 2)],
+            [(88, 4), (86, 2)],
+            [(83, 2), (80, 2), (83, 2)],
+            [(84, 4), (81, 2)],
+            [(78, 2), (81, 2), (84, 2)],
+            [(83, 2), (81, 2), (79, 2)],
+            [(79, 4), (None, 2)],
+            [(84, 1), (83, 1), (84, 1), (86, 1), (88, 2)],
+            [(86, 4), (81, 2)],
+            [(83, 1), (81, 1), (83, 1), (86, 1), (83, 2)],
+            [(79, 4), (76, 2)],
+            [(81, 1), (79, 1), (81, 1), (84, 1), (88, 2)],
+            [(86, 2), (84, 2), (81, 2)],
+            [(83, 6)],
+            [(81, 2), (78, 2), (74, 2)],
+            [(74, 4), (79, 2)],
+            [(83, 4), (81, 2)],
+            [(79, 4), (83, 2)],
+            [(88, 6)],
+            [(84, 2), (81, 2), (76, 2)],
+            [(78, 2), (81, 2), (86, 2)],
+            [(83, 2), (79, 2), (74, 2)],
+            [(79, 4), (None, 2)],
+        ],
+        lead=ballroom,
+        lead_level=0.32,
+        reverb=0.12,
+        accompany=princess_accompaniment,
+        bar_length=6,
+    ),
 ]
 
 
 def render(track: Track) -> np.ndarray:
     eighth = 60 / track.bpm / 2
-    length = int(round(eighth * 8 * len(track.chords) * RATE))
+    length = int(round(eighth * track.bar_length * len(track.chords) * RATE))
     mix = np.zeros(length)
 
     def add(start: float, sound: np.ndarray) -> None:
@@ -901,8 +980,8 @@ def render(track: Track) -> np.ndarray:
                 mix[: end - length] += piece[length - first :]
 
     for bar, (chord, notes) in enumerate(zip(track.chords, track.melody, strict=True)):
-        start = bar * eighth * 8
-        assert sum(n for _, n in notes) == 8, f"{track.name} 第 {bar + 1} 小節不是 8 個八分音符"
+        start = bar * eighth * track.bar_length
+        assert sum(n for _, n in notes) == track.bar_length, f"{track.name} 第 {bar + 1} 小節長度不對"
         track.accompany(add, start, eighth, chord)
         at = start
         for pitch, eighths in notes:
@@ -927,7 +1006,10 @@ def render(track: Track) -> np.ndarray:
 
 
 FOLDER.mkdir(parents=True, exist_ok=True)
+only = sys.argv[1] if len(sys.argv) > 1 else ""
 for track in TRACKS:
+    if only and track.name != only:
+        continue
     out = render(track)
     with wave.open(str(FOLDER / f"{track.name}.wav"), "wb") as file:
         file.setnchannels(1)
