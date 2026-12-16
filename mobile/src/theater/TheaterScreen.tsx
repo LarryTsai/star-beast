@@ -67,6 +67,7 @@ const SOUNDS: [SoundEffect, string][] = [
   ["button", "按鈕"],
   ["tap", "輕點"],
   ["visitor", "朋友來了"],
+  ["knock", "敲門"],
   ["evolving", "進化中"],
   ["evolved", "進化完成"],
 ];

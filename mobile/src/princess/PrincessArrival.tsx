@@ -39,8 +39,8 @@ export function PrincessArrival({ princess: knocking, onWelcome, onClose, onClos
 
   useEffect(() => {
     if (phase !== "outside") return;
-    audio.play("visitor");
-    const knock = setInterval(() => audio.play("tap"), KNOCK_EVERY_MS);
+    audio.play("knock");
+    const knock = setInterval(() => audio.play("knock"), KNOCK_EVERY_MS);
     return () => clearInterval(knock);
   }, [audio, phase]);
 

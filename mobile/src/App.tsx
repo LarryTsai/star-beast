@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -31,6 +31,7 @@ import { PrincessArrival } from "./princess/PrincessArrival";
 import { QuestScreen } from "./princess/QuestScreen";
 import { GiftOpening } from "./room/GiftOpening";
 import { RoomScreen } from "./room/RoomScreen";
+import { festivalMusicOn } from "@game/features/season/seasons";
 import { SeasonContext, seasonArtOn } from "./season/seasonArt";
 import { TheaterScreen } from "./theater/TheaterScreen";
 import { StarPanels } from "./stars/StarPanels";
@@ -136,6 +137,11 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
 
   const dressUp = settings.seasonsEnabled && (view === "home" || view === "room");
   const season = dressUp ? seasonArtOn(new Date()) : undefined;
+
+  // 節日期間沒有指定音樂的畫面改播節日音樂。子元件的 useEffect 比這裡先執行，
+  // 所以用 useLayoutEffect 搶先要求，才不會蓋過進化等畫面自己的音樂
+  const festival = settings.seasonsEnabled ? festivalMusicOn(new Date()) : undefined;
+  useLayoutEffect(() => (festival ? audio.music(festival) : undefined), [audio, festival]);
 
   const creature = useCreature({
     attribute: form.attribute,

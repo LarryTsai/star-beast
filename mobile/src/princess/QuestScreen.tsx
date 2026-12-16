@@ -44,7 +44,8 @@ export function QuestScreen(props: Props) {
 /** 請孩子幫忙 → 答題，公主一步一步走到目的地 → 得到緞帶，存夠就做好一件洋裝 */
 function Story({ game, onExit, onCloset, record, quest }: Props & { record: PrincessRecord; quest: Quest }) {
   const audio = useAudio();
-  useEffect(() => audio.music("bedroom"), [audio]);
+  const scenery = SCENES[quest.princessId] ?? "garden";
+  useEffect(() => audio.music(scenery), [audio, scenery]);
   useEffect(() => () => audio.hush(), [audio]);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [phase, setPhase] = useState<"asking" | "helping" | "saved" | "failed">("asking");
@@ -87,7 +88,7 @@ function Story({ game, onExit, onCloset, record, quest }: Props & { record: Prin
         style={styles.scene}
         onLayout={({ nativeEvent: { layout } }) => setSize({ width: layout.width, height: layout.height })}
       >
-        <RoomBackdrop scenery={SCENES[quest.princessId] ?? "garden"} />
+        <RoomBackdrop scenery={scenery} />
         {size.width > 0 && (
           <>
             {!done && (

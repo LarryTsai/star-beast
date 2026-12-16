@@ -8,7 +8,8 @@ export type SoundEffect =
   | "subtractStar"
   | "evolving"
   | "evolved"
-  | "visitor";
+  | "visitor"
+  | "knock";
 
 export type AudioSettings = Pick<
   GameSettings,
@@ -43,6 +44,8 @@ export const EFFECTS: Record<SoundEffect, Note[]> = {
     ...[1047, 1319, 1568].map((hz) => ({ at: 0.42, hz, length: 0.9, level: 0.6 })),
   ],
   visitor: scale([784, 659], 0.22, 0.4),
+  // 叩叩叩：很短、往下掉的低音，像敲木門
+  knock: [0, 0.2, 0.4].map((at) => ({ at, hz: 420, toHz: 170, length: 0.1, shape: "triangle", level: 1.8 })),
 };
 
 export interface AudioEngine {

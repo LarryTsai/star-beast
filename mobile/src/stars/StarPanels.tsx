@@ -25,6 +25,8 @@ import { Button, ProgressBar, T, useAudio } from "../ui/ui";
 /** 剩下的星星少到能數時，直接畫出空位 */
 const COUNTABLE = 10;
 const COUNT_STEP_MS = 1300;
+/** 一百以上的數字唸得比較久，最長約 1.9 秒 */
+const BIG_COUNT_STEP_MS = 2000;
 
 interface Props {
   snapshot: GameSnapshot;
@@ -304,10 +306,10 @@ function Counting({ total, today, compact }: { total: number; today: number; com
     const timer = setTimeout(
       // 十個十個數到最後不滿十顆時，改成一個一個數完
       () => sayUpTo(done + step <= loose ? done + step : done + 1),
-      done === 0 ? 200 : COUNT_STEP_MS,
+      done === 0 ? 200 : base + done > 100 ? BIG_COUNT_STEP_MS : COUNT_STEP_MS,
     );
     return () => clearTimeout(timer);
-  }, [step, count, loose]);
+  }, [step, count, loose, base]);
   useEffect(() => () => audio.hush(), [audio]);
 
   const start = (by: 1 | 10) => {

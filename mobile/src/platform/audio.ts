@@ -14,6 +14,7 @@ const SOUNDS: Record<SoundEffect, AudioSource> = {
   evolving: require("../../assets/sounds/evolving.wav"),
   evolved: require("../../assets/sounds/evolved.wav"),
   visitor: require("../../assets/sounds/visitor.wav"),
+  knock: require("../../assets/sounds/knock.wav"),
 };
 
 /** 由 scripts/make-music.py 產生，可以無縫循環 */
