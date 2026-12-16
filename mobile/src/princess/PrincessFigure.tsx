@@ -1,11 +1,13 @@
 import { memo } from "react";
 import { Image, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
 import { Circle, Ellipse, G, Path, Text as SvgText } from "react-native-svg";
 import type { PrincessMove } from "@game/features/princesses/princesses";
 import { Shadow } from "../creature/Creature";
+import { SWAY } from "../creature/moves";
 import { CANVAS, Drawing, Joint, placeAt } from "../creature/Part";
-import { motion } from "../motion";
-import { ARMS, BODIES, DRAWN, HEADS, type Piece } from "./princessArt";
+import { motion, play, useStill } from "../motion";
+import { ARMS, BODIES, DRAWN, EYES_CLOSED, HEADS, type Piece } from "./princessArt";
 
 interface Props {
   /** 寬度；高度依 240:220 計算 */
@@ -81,7 +83,7 @@ export const PrincessFigure = memo(function PrincessFigure({ width, princessId, 
             </Text>
           )}
           <Joint pivot={NECK} move={NOD}>
-            {head ? <Layer piece={head} /> : look && <Head look={look} />}
+            {head ? <Face piece={head} closed={move === "hug" || move === "curtsy"} /> : look && <Head look={look} />}
           </Joint>
         </Joint>
       </Joint>
@@ -92,6 +94,19 @@ export const PrincessFigure = memo(function PrincessFigure({ width, princessId, 
 const Layer = memo(function Layer({ piece: { source, box } }: { piece: Piece }) {
   return <Image source={source} style={placeAt(box) as object} resizeMode="stretch" fadeDuration={0} />;
 });
+
+/** 所有公主的五官都在同一個位置，閉眼共用一張；平常眨眼，開心時一直閉著 */
+function Face({ piece, closed }: { piece: Piece; closed: boolean }) {
+  const still = useStill();
+  return (
+    <>
+      <Layer piece={piece} />
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: closed ? 1 : 0 }, closed || still ? undefined : play(SWAY.blink)]}>
+        <Layer piece={EYES_CLOSED} />
+      </Animated.View>
+    </>
+  );
+}
 
 const styles = StyleSheet.create({
   motif: { position: "absolute", left: 0, right: 0, top: "70%", textAlign: "center" },
