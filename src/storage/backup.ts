@@ -1,0 +1,235 @@
+import { CREATURES } from "../features/creature-system/creatures";
+import { TOYS } from "../features/room/toys";
+import { CHILD_ID, DEFAULT_PROFILE, DEFAULT_SETTINGS, PET_NAME_MAX, STARTER_CREATURE_ID } from "../shared/constants/defaults";
+import type {
+  EvolutionRecord,
+  GameProfile,
+  GameSettings,
+  Gift,
+  RoomItem,
+  StarTransaction,
+  UnlockedCreature,
+} from "../shared/types/game";
+
+/** 一份完整的遊戲資料；備份、還原與重設都以此為單位 */
+export interface GameData {
+  profile: GameProfile;
+  settings: GameSettings;
+  transactions: StarTransaction[];
+  evolutions: EvolutionRecord[];
+  unlocked: UnlockedCreature[];
+  room: RoomItem[];
+}
+
+export const newGameData = (now: Date): GameData => ({
+  profile: DEFAULT_PROFILE,
+  settings: DEFAULT_SETTINGS,
+  transactions: [],
+  evolutions: [],
+  unlocked: [{ creatureId: STARTER_CREATURE_ID, unlockedAt: now.toISOString() }],
+  room: [],
+});
+
+/** 舊版存下的設定沒有後來新增的欄位，補上預設值 */
+export const withDefaults = (settings: Partial<GameSettings>): GameSettings => ({
+  ...DEFAULT_SETTINGS,
+  ...settings,
+});
+
+const APP = "star-beast";
+const FORMAT_VERSION = 1;
+
+export function toBackup(source: GameData, now: Date): string {
+  const { profile, settings, transactions, evolutions, unlocked, room } = source;
+  const data: GameData = { profile, settings, transactions, evolutions, unlocked, room };
+  return JSON.stringify(
+    { app: APP, formatVersion: FORMAT_VERSION, exportedAt: now.toISOString(), data },
+    null,
+    2,
+  );
+}
+
+export class BackupError extends Error {}
+
+/** 匯入會取代現有資料，所以逐欄檢查，任何不合理都整份拒絕 */
+export function parseBackup(text: string): GameData {
+  let file: unknown;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    throw new BackupError("這不是星獸樂園的備份檔。");
+  }
+  const root = asObject(file);
+  if (root.app !== APP) throw new BackupError("這不是星獸樂園的備份檔。");
+  if (root.formatVersion !== FORMAT_VERSION) {
+    throw new BackupError("這份備份來自不同版本，請先更新遊戲再匯入。");
+  }
+  return readGameData(root.data);
+}
+
+/** 備份檔與雲端共用同一套檢查 */
+export function readGameData(value: unknown): GameData {
+  const data = asObject(value);
+  const transactions = asArray(data.transactions).map(readTransaction);
+  const evolutions = asArray(data.evolutions).map(readEvolution);
+  const unlocked = asArray(data.unlocked).map(readUnlocked);
+  // 加入房間功能之前的備份沒有這個欄位
+  const room = asArray(data.room ?? []).map(readRoomItem);
+  const profile = readProfile(data.profile);
+
+  check(unique(transactions.map((t) => t.id)));
+  check(unique(evolutions.map((e) => e.stage)));
+  check(unique(unlocked.map((u) => u.creatureId)));
+  check(unique(room.map((r) => r.toyId)));
+  check(transactions.reduce((sum, t) => sum + t.amount, 0) === profile.stars);
+  check(unlocked.some((u) => u.creatureId === profile.currentCreatureId));
+  const settings = readSettings(data.settings);
+  return { profile, settings, transactions, evolutions, unlocked, room };
+}
+
+function check(condition: boolean): asserts condition {
+  if (!condition) throw new BackupError("備份檔內容不完整或已損壞，沒有匯入任何資料。");
+}
+
+const unique = (values: unknown[]) => new Set(values).size === values.length;
+
+function asObject(value: unknown): Record<string, unknown> {
+  check(typeof value === "object" && value !== null && !Array.isArray(value));
+  return value as Record<string, unknown>;
+}
+function asArray(value: unknown): unknown[] {
+  check(Array.isArray(value));
+  return value;
+}
+function asText(value: unknown): string {
+  check(typeof value === "string" && value.length > 0 && value.length <= 200);
+  return value;
+}
+function asDate(value: unknown): string {
+  const text = asText(value);
+  check(!Number.isNaN(Date.parse(text)));
+  return text;
+}
+function asInteger(value: unknown, min: number, max: number): number {
+  check(typeof value === "number" && Number.isInteger(value) && value >= min && value <= max);
+  return value;
+}
+function asOneOf<T extends string>(value: unknown, options: readonly T[]): T {
+  check(options.includes(value as T));
+  return value as T;
+}
+const asCreatureId = (value: unknown) => asOneOf(value, CREATURES.map((c) => c.id));
+
+function readProfile(value: unknown): GameProfile {
+  const o = asObject(value);
+  const currentCreatureId = asCreatureId(o.currentCreatureId);
+  const evolutionStage = CREATURES.find((c) => c.id === currentCreatureId)!.stage;
+  check(o.evolutionStage === evolutionStage);
+  return {
+    childId: CHILD_ID,
+    stars: asInteger(o.stars, 0, Number.MAX_SAFE_INTEGER),
+    currentCreatureId,
+    evolutionStage,
+  };
+}
+
+function readTransaction(value: unknown): StarTransaction {
+  const o = asObject(value);
+  return {
+    id: asText(o.id),
+    requestedAmount: asInteger(o.requestedAmount, -3, 3),
+    amount: asInteger(o.amount, -3, 3),
+    type: asOneOf(o.type, ["ADD", "SUBTRACT", "UNDO"]),
+    actor: asOneOf(o.actor, ["CHILD", "PARENT"]),
+    createdAt: asDate(o.createdAt),
+    ...(o.reason === undefined ? {} : { reason: asText(o.reason) }),
+    ...(o.reversesTransactionId === undefined
+      ? {}
+      : { reversesTransactionId: asText(o.reversesTransactionId) }),
+  };
+}
+
+function readEvolution(value: unknown): EvolutionRecord {
+  const o = asObject(value);
+  const record = { stage: asInteger(o.stage, 1, 10), reachedAt: asDate(o.reachedAt) };
+  if (o.chosenAt === undefined && o.chosenCreatureId === undefined) return record;
+  return {
+    ...record,
+    chosenAt: asDate(o.chosenAt),
+    chosenCreatureId: asCreatureId(o.chosenCreatureId),
+  };
+}
+
+function readUnlocked(value: unknown): UnlockedCreature {
+  const o = asObject(value);
+  return { creatureId: asCreatureId(o.creatureId), unlockedAt: asDate(o.unlockedAt) };
+}
+
+function readRoomItem(value: unknown): RoomItem {
+  const o = asObject(value);
+  return {
+    toyId: asOneOf(o.toyId, TOYS.map((t) => t.id)),
+    x: asPercent(o.x),
+    y: asPercent(o.y),
+    openedAt: asDate(o.openedAt),
+  };
+}
+
+function asPercent(value: unknown): number {
+  check(typeof value === "number" && value >= 0 && value <= 100);
+  return value;
+}
+
+function readGifts(value: unknown): Gift[] {
+  const gifts = asArray(value).map((item) => {
+    const o = asObject(item);
+    return {
+      id: asText(o.id),
+      name: asText(o.name),
+      stars: asInteger(o.stars, 1, 100_000),
+      ...(o.givenAt === undefined ? {} : { givenAt: asDate(o.givenAt) }),
+    };
+  });
+  check(unique(gifts.map((g) => g.id)));
+  return gifts;
+}
+
+function readPetName(value: unknown): string {
+  check(typeof value === "string" && value.length <= PET_NAME_MAX);
+  return value;
+}
+
+function readSettings(value: unknown): GameSettings {
+  const o: Record<string, unknown> = { ...withDefaults(asObject(value)) };
+  const flag = (name: keyof GameSettings) => {
+    check(typeof o[name] === "boolean");
+    return o[name];
+  };
+  const volume = (name: keyof GameSettings) => {
+    const level = o[name];
+    check(typeof level === "number" && level >= 0 && level <= 1);
+    return level;
+  };
+  const thresholds = asObject(o.evolutionThresholds);
+  return {
+    childDailyStarLimit: asInteger(o.childDailyStarLimit, 0, 1000),
+    evolutionThresholds: Object.fromEntries(
+      Object.entries(thresholds).map(([stage, stars]) => [
+        asInteger(Number(stage), 1, 10),
+        asInteger(stars, 1, 100_000),
+      ]),
+    ),
+    soundEnabled: flag("soundEnabled"),
+    soundVolume: volume("soundVolume"),
+    voiceEnabled: flag("voiceEnabled"),
+    voiceVolume: volume("voiceVolume"),
+    musicEnabled: flag("musicEnabled"),
+    musicVolume: volume("musicVolume"),
+    socialEventsEnabled: flag("socialEventsEnabled"),
+    seasonsEnabled: flag("seasonsEnabled"),
+    reducedMotion: flag("reducedMotion"),
+    gifts: readGifts(o.gifts),
+    roomTheme: asOneOf(o.roomTheme, ["bedroom", "garden", "space"]),
+    petName: readPetName(o.petName),
+  };
+}

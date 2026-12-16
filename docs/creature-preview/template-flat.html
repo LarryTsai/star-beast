@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>小星獸動作預覽</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    font-family: system-ui, "Noto Sans TC", sans-serif; color: #fff; overflow-x: hidden;
+    background: radial-gradient(circle at 50% 42%, #5b62c9 0, #2c2f7a 45%, #171a46 100%);
+  }
+  h1 { font-size: 20px; margin: 16px 0 0; }
+  p { margin: 4px 16px; color: #cdd2ff; font-size: 15px; text-align: center; }
+  #stage { position: relative; width: min(86vw, 50dvh); margin: 72px 0 20px; aspect-ratio: 1199 / 1312; touch-action: manipulation; cursor: pointer; }
+  #shadow { position: absolute; left: 22%; bottom: 0; width: 47%; height: 6%; border-radius: 50%; background: #0b0d2b; opacity: .45; }
+  #creature, .group, .part { position: absolute; inset: 0; }
+  .part { pointer-events: none; }
+  .part img { position: absolute; display: block; user-select: none; }
+  .face { visibility: hidden; }
+  #glow { position: absolute; left: 33.7%; top: 62.7%; width: 24%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff3a8cc 0, #ffd84d66 35%, #ffd84d00 70%); opacity: .35; pointer-events: none; }
+  .spark { position: absolute; color: #ffd94d; text-shadow: 0 0 12px #ffe98a; font-size: 34px; line-height: 1; pointer-events: none; }
+  nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 16px 24px; max-width: 640px; }
+  button { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 22px; font: inherit; font-weight: 600; color: #23264f; background: #ffe28a; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<h1>小星獸動作預覽</h1>
+<p>點牠的頭、肚子、腳或尾巴，或按下面的按鈕</p>
+<div id="stage"><div id="shadow"></div><div id="creature"></div></div>
+<nav></nav>
+<script>
+const RIG = /*RIG*/;
+const IMAGES = /*IMAGES*/;
+const stage = document.getElementById("stage");
+const creature = document.getElementById("creature");
+const origin = ([x, y]) => `${(x / RIG.width) * 100}% ${(y / RIG.height) * 100}%`;
+const el = {};
+
+function group(name, pivot, parent = creature) {
+  const g = document.createElement("div");
+  g.className = "group";
+  g.style.transformOrigin = origin(pivot);
+  parent.append(g);
+  return (el[name] = g);
+}
+function part(name, parent) {
+  const l = RIG.layers[name];
+  const d = document.createElement("div");
+  d.className = name.startsWith("face") ? "part face" : "part";
+  d.style.transformOrigin = origin(l.pivot);
+  const img = new Image();
+  img.src = IMAGES[name];
+  img.alt = "";
+  img.draggable = false;
+  Object.assign(img.style, {
+    left: `${(l.x / RIG.width) * 100}%`, top: `${(l.y / RIG.height) * 100}%`,
+    width: `${(l.w / RIG.width) * 100}%`, height: `${(l.h / RIG.height) * 100}%`,
+  });
+  d.append(img);
+  parent.append(d);
+  return (el[name] = d);
+}
+
+creature.style.transformOrigin = origin([545, 1262]);
+const breath = group("breath", [545, 1262]);
+const tailGroup = group("tailGroup", RIG.layers.tail.pivot, breath);
+part("tail", tailGroup); part("tailStar", tailGroup);
+part("armL", breath); part("armR", breath); part("body", breath);
+const glow = document.createElement("div"); glow.id = "glow"; breath.append(glow);
+part("bellyStar", breath);
+const headGroup = group("headGroup", [547, 800], breath);
+["earL", "earR", "head", "faceBlink", "faceLaugh", "faceSurprised", "faceThinking", "faceYawn", "crown"].forEach((n) => part(n, headGroup));
+
+let face = null;
+let busy = 0;
+function show(name) {
+  if (face) el[face].style.visibility = "hidden";
+  face = name;
+  if (name) el[name].style.visibility = "visible";
+}
+
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const loop = (n, frames, duration, delay = 0) =>
+  still || (n === "glow" ? glow : el[n]).animate(frames, { duration, delay, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+const rot = (...a) => a.map((d) => ({ transform: `rotate(${d}deg)` }));
+
+// 基本狀態：呼吸、尾巴、發光、眨眼、抖耳朵
+loop("breath", [{ transform: "scale(1, 1)" }, { transform: "scale(1.012, .982)" }], 1500);
+loop("headGroup", [{ transform: "translateY(0) rotate(-.8deg)" }, { transform: "translateY(.5%) rotate(.8deg)" }], 1900);
+loop("tailGroup", rot(-4, 5), 1100);
+loop("tailStar", rot(-5, 5), 900);
+loop("armL", rot(-3, 4), 1500);
+loop("armR", rot(3, -4), 1500);
+loop("glow", [{ opacity: 0.25 }, { opacity: 0.75 }], 1400);
+
+(function blink() {
+  setTimeout(() => {
+    if (!busy) { show("faceBlink"); setTimeout(() => !busy && show(null), 130); }
+    blink();
+  }, 2200 + Math.random() * 2800);
+})();
+(function twitch() {
+  setTimeout(() => {
+    if (!busy && !still) el[Math.random() < 0.5 ? "earL" : "earR"].animate(rot(0, 5, -3, 4, 0), 420);
+    twitch();
+  }, 3000 + Math.random() * 4000);
+})();
+
+// 動作疊加在基本狀態上
+const add = (n, frames, duration, opts = {}) =>
+  still || el[n].animate(frames, { duration, easing: "ease-in-out", composite: "add", ...opts });
+const whole = (frames, duration, opts = {}) => still || creature.animate(frames, { duration, easing: "ease-in-out", ...opts });
+const t = (transform, offset) => (offset === undefined ? { transform } : { transform, offset });
+const JUMP = [
+  t("scale(1)"), t("scale(1.08,.88)", 0.18), t("translateY(-14%) scale(.95,1.07)", 0.45),
+  t("translateY(0) scale(1.08,.9)", 0.74), t("scale(.98,1.03)", 0.88), t("scale(1)"),
+];
+function jump(duration, iterations = 1) {
+  whole(JUMP, duration, { iterations });
+  if (!still) document.getElementById("shadow").animate(
+    [{ transform: "scale(1)" }, { transform: "scale(.7)", opacity: 0.25, offset: 0.45 }, { transform: "scale(1)", offset: 0.74 }, { transform: "scale(1)" }], { duration, iterations });
+}
+function sparks(count, x = 45, y = 70) {
+  if (still) return;
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement("span");
+    s.className = "spark"; s.textContent = "★"; s.style.left = `${x}%`; s.style.top = `${y}%`;
+    stage.append(s);
+    const angle = (i / count) * Math.PI * 2, far = 110 + Math.random() * 70;
+    s.animate([{ transform: "translate(-50%,-50%) scale(.2)", opacity: 1 },
+      { transform: `translate(${Math.cos(angle) * far}px, ${Math.sin(angle) * far}px) rotate(200deg) scale(1)`, opacity: 0 }],
+      { duration: 900, easing: "cubic-bezier(.1,.7,.4,1)" }).onfinish = () => s.remove();
+  }
+}
+
+// 名稱與秒數對齊遊戲的動作清單
+const ACTIONS = {
+  celebrate: ["加星開心", "faceLaugh", 1800, () => { jump(850, 2); add("armL", rot(0, 24, 0), 450, { iterations: 4 }); add("armR", rot(0, -24, 0), 450, { iterations: 4 }); sparks(10); }],
+  headPat: ["摸頭", "faceBlink", 1500, () => { add("headGroup", rot(0, 4, -4, 4, -4, 0), 1500); add("earL", rot(0, -5, 0), 1500); add("earR", rot(0, 5, 0), 1500); }],
+  bodyTickle: ["搔癢", "faceLaugh", 1500, () => { whole(rot(0, -4, 4, -4, 4, -3, 3, 0), 1500); add("armL", rot(0, -10, 4, 0), 300, { iterations: 5 }); add("armR", rot(0, 10, -4, 0), 300, { iterations: 5 }); sparks(5); }],
+  feetJump: ["踩腳跳", "faceLaugh", 1100, () => jump(1100)],
+  tailSurprise: ["碰尾巴", "faceSurprised", 1800, () => { whole([t("scale(1)"), t("translateY(-7%) scale(.96,1.06)", 0.12), t("scale(1.03,.96)", 0.26), t("scale(1)", 0.36), t("scale(1)")], 1800); add("tailGroup", rot(0, -10, 5, -5, 0), 500, { iterations: 3 }); }],
+  ponder: ["思考", "faceThinking", 3000, () => add("headGroup", [...rot(0), { transform: "rotate(-5deg)", offset: 0.15 }, { transform: "rotate(-5deg)", offset: 0.85 }, ...rot(0)], 3000)],
+  yawn: ["打哈欠", "faceYawn", 2400, () => { whole([t("scale(1)"), t("scale(.97,1.045)", 0.5), t("scale(1)")], 2400); add("armL", rot(0, 22, 0), 2400); add("armR", rot(0, -22, 0), 2400); }],
+  dance: ["跳舞", "faceLaugh", 3600, () => { whole([t("rotate(0)"), t("translate(-4%,-3%) rotate(-7deg)"), t("rotate(0)"), t("translate(4%,-3%) rotate(7deg)"), t("rotate(0)")], 900, { iterations: 4 }); add("armL", rot(0, 24, 0), 450, { iterations: 8 }); add("armR", rot(0, -24, 0), 450, { iterations: 8, delay: 225 }); }],
+  tumble: ["翻滾", "faceSurprised", 2800, () => {
+    if (!still) creature.animate([
+      { transform: "translateY(0) translateY(-44%) rotate(0) translateY(44%)" }, { transform: "translateY(-13%) translateY(-44%) rotate(180deg) translateY(44%)", offset: 0.3 },
+      { transform: "translateY(0) translateY(-44%) rotate(360deg) translateY(44%)", offset: 0.55 }, { transform: "translateY(0) translateY(-44%) rotate(368deg) translateY(44%)", offset: 0.65 },
+      { transform: "translateY(0) translateY(-44%) rotate(355deg) translateY(44%)", offset: 0.77 }, { transform: "translateY(0) translateY(-44%) rotate(360deg) translateY(44%)" }], { duration: 2800, easing: "ease-in-out" });
+    setTimeout(() => current === "tumble" && show("faceLaugh"), 1600);
+  }],
+};
+let current = null;
+function play(id) {
+  const [, expression, duration, run] = ACTIONS[id];
+  // 新動作直接取代舊動作，連點不會疊加
+  for (const n of [creature, ...Object.values(el)]) for (const a of n.getAnimations()) if (a.effect.getTiming().iterations !== Infinity) a.cancel();
+  const turn = ++busy; current = id;
+  show(expression); run();
+  setTimeout(() => { if (turn === busy) { busy = 0; current = null; show(null); } }, duration);
+}
+for (const [id, [label]] of Object.entries(ACTIONS)) {
+  const b = document.createElement("button");
+  b.textContent = label; b.dataset.action = id; b.onclick = () => play(id);
+  document.querySelector("nav").append(b);
+}
+stage.addEventListener("pointerdown", (e) => {
+  const r = stage.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  play(x > 0.67 && y > 0.5 ? "tailSurprise" : y < 0.59 ? "headPat" : y < 0.88 ? "bodyTickle" : "feetJump");
+});
+</script>
+</body>
+</html>

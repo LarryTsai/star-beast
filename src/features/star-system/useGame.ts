@@ -1,0 +1,127 @@
+import { useCallback, useRef, useState, type RefObject } from "react";
+import type { GameSettings } from "../../shared/types/game";
+import type { GameRepository, GameSnapshot } from "../../storage/repositories/gameRepository";
+import type { GameData } from "../../storage/backup";
+import { powerOf } from "../creature-system/power";
+import { TOYS } from "../room/toys";
+import { starsCollected } from "../star-collection/collection";
+import { nextMilestone, type StarOutcome, type StarRequest } from "./starRules";
+
+export interface Game {
+  snapshot: GameSnapshot;
+  busy: boolean;
+  changeStars(request: StarRequest): Promise<void>;
+  undoLatest(): Promise<void>;
+  updateSettings(patch: Partial<GameSettings>): Promise<void>;
+  /** 回傳是否已存好 */
+  chooseEvolution(creatureId: string): Promise<boolean>;
+  resetEvolution(): Promise<void>;
+  /** 回傳是否已存好 */
+  openToy(toyId: string): Promise<boolean>;
+  moveToy(toyId: string, x: number, y: number): Promise<void>;
+  /** 匯入或重設；回傳是否成功 */
+  replaceAll(data: GameData): Promise<boolean>;
+  /** 資料在別處更新後，重新讀取 */
+  refresh(): Promise<void>;
+}
+
+export interface StarNews {
+  outcome: StarOutcome;
+  /** 距離下一次進化還差幾顆；沒有下一階段時為 undefined */
+  starsToEvolve?: number;
+  /** 這次加星讓累計數達到某個禮物 */
+  giftReached: boolean;
+  /** 這次加星多了可以打開的玩具 */
+  toyReached: boolean;
+  /** 這次加星讓精靈得到裝備或升級 */
+  powerUp?: "gear" | "level";
+}
+
+export interface GameListener {
+  onStarNews(news: StarNews): void;
+  onSaveFailed(): void;
+}
+
+export function useGame(
+  repository: GameRepository,
+  initial: GameSnapshot,
+  listener: RefObject<GameListener | null>,
+): Game {
+  const [snapshot, setSnapshot] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+
+  const refresh = useCallback(async () => setSnapshot(await repository.load()), [repository]);
+
+  /** 處理期間鎖住按鈕，避免連點造成重複交易 */
+  async function exclusively(work: () => Promise<void>) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      await work();
+      await refresh();
+    } catch (error) {
+      console.error(error);
+      listener.current?.onSaveFailed();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  function tell(outcome: StarOutcome) {
+    const next = outcome.ok && !outcome.evolution ? nextMilestone(snapshot) : undefined;
+    const { transactions, settings } = snapshot;
+    const before = starsCollected(transactions);
+    const after = outcome.ok ? starsCollected([...transactions, outcome.transaction]) : before;
+    const was = powerOf(before);
+    const is = powerOf(after);
+    const powerUp =
+      is.worn.length > was.worn.length ? "gear" : is.level > was.level ? "level" : undefined;
+    listener.current?.onStarNews({
+      outcome,
+      giftReached: settings.gifts.some((g) => !g.givenAt && g.stars > before && g.stars <= after),
+      toyReached: TOYS.some((t) => t.stars > before && t.stars <= after),
+      ...(powerUp ? { powerUp } : {}),
+      ...(next && outcome.ok ? { starsToEvolve: next.threshold - outcome.stars } : {}),
+    });
+  }
+
+  return {
+    snapshot,
+    busy,
+    refresh,
+    changeStars: (request) =>
+      exclusively(async () => tell(await repository.changeStars(request))),
+    undoLatest: () => exclusively(async () => tell(await repository.undoLatest())),
+    updateSettings: (patch) => exclusively(() => repository.updateSettings(patch)),
+    async chooseEvolution(creatureId) {
+      let saved = false;
+      await exclusively(async () => {
+        saved = await repository.chooseEvolution(creatureId);
+      });
+      return saved;
+    },
+    async openToy(toyId) {
+      let saved = false;
+      await exclusively(async () => {
+        saved = await repository.openToy(toyId);
+      });
+      return saved;
+    },
+    moveToy: (toyId, x, y) => exclusively(() => repository.moveToy(toyId, x, y)),
+    async replaceAll(data) {
+      let saved = false;
+      await exclusively(async () => {
+        await repository.replaceAll(data);
+        saved = true;
+      });
+      return saved;
+    },
+    resetEvolution: () =>
+      exclusively(async () => {
+        await repository.resetEvolution();
+      }),
+  };
+}

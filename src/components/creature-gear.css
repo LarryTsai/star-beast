@@ -1,0 +1,8 @@
+.gear-aura { transform-origin: 120px 116px; animation: gear-pulse 2.4s ease-in-out infinite alternate; }
+.gear-guardians { transform-origin: 120px 116px; animation: gear-orbit 14s linear infinite; }
+.gear-wing { transform-origin: 104px 140px; animation: gear-flap 1.8s ease-in-out infinite alternate; }
+.gear-cape { transform-origin: 120px 132px; animation: gear-sway 2.1s ease-in-out infinite alternate; }
+@keyframes gear-pulse { from { transform: scale(0.94); opacity: 0.7; } to { transform: scale(1.04); opacity: 1; } }
+@keyframes gear-orbit { to { transform: rotate(360deg); } }
+@keyframes gear-flap { from { transform: rotate(-4deg); } to { transform: rotate(7deg); } }
+@keyframes gear-sway { from { transform: skewX(-3deg); } to { transform: skewX(3deg) scaleY(1.02); } }

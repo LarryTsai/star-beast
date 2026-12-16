@@ -1,0 +1,124 @@
+.creature {
+  position: relative;
+  container-type: size;
+  flex: 0 1 290px;
+  min-height: 0;
+  width: 100%;
+  max-width: 290px;
+  border-radius: 40px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.creature:has(.visit) { max-width: 360px; }
+.heart { position: absolute; margin: -0.6em 0 0 -0.5em; color: #ff8fb4; font-size: 2rem; line-height: 1.2; pointer-events: none; animation: heart 0.8s ease-out both; }
+@keyframes heart { from { transform: scale(0.4); opacity: 1; } to { transform: translateY(-60px) scale(1.2); opacity: 0; } }
+.creature svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.zones rect { fill: transparent; }
+
+.whole { transform-origin: 120px 204px; }
+.torso { transform-origin: 120px 198px; }
+.tail { transform-origin: 172px 156px; }
+.eye, .ear, .prop-star { transform-box: fill-box; transform-origin: center; }
+.ear { transform-origin: 50% 100%; }
+.arm { transform-box: fill-box; transform-origin: 50% 15%; }
+
+/* 基本狀態：呼吸、眨眼、輕搖尾巴 */
+.resting .torso, .act-sit .torso, .act-nap .torso { animation: breathe 3s ease-in-out infinite; }
+.eye { animation: blink 4.5s infinite; }
+.resting .tail { animation: wag 2.4s ease-in-out infinite; }
+
+/* 待機 */
+.act-lookAround .face { animation: look var(--duration) ease-in-out; }
+.act-stretch .whole { animation: stretch var(--duration) ease-in-out; }
+.act-stretch .arm { animation: arms-up var(--duration) ease-in-out; }
+.act-yawn .whole { animation: yawn var(--duration) ease-in-out; }
+.act-yawn .arm.right { animation: arms-up var(--duration) ease-in-out; }
+.act-sit .whole { animation: sit var(--duration) ease-in-out; }
+.act-smallHop .whole { animation: hop calc(var(--duration) / 2) ease-out 2; }
+.act-watchStar .prop-star { animation: drift var(--duration) linear both; }
+.act-watchStar .face { animation: follow var(--duration) linear; }
+.act-nap .whole { animation: settle var(--duration) ease-in-out; }
+.act-nap .zzz text { animation: float-up 2.3s ease-out infinite; }
+.act-nap .zzz text + text { animation-delay: 0.6s; }
+
+/* 搞笑 */
+.act-chaseTail .whole { animation: spin calc(var(--duration) / 4) linear 4; }
+.act-chaseTail .tail { animation: wag 0.25s ease-in-out infinite; }
+.act-sneeze .whole { animation: sneeze var(--duration) ease-in-out; }
+.act-tumble .whole { animation: tumble var(--duration) ease-in-out; }
+.act-dance .whole { animation: dance calc(var(--duration) / 4) ease-in-out 4; }
+.act-dance .arm { animation: arms-up calc(var(--duration) / 8) ease-in-out 8; }
+.act-chaseStar .prop-star { animation: dart var(--duration) ease-in-out both; }
+.act-chaseStar .whole { animation: chase var(--duration) ease-in-out; }
+
+/* 專屬動作 */
+.act-zap .whole { animation: dash var(--duration) ease-in-out; }
+.act-zap .sparks { animation: flicker 0.3s steps(2) infinite; }
+.act-glow .whole { animation: levitate var(--duration) ease-in-out; }
+.act-glow .sparkles { animation: flicker 0.9s ease-in-out infinite; }
+
+/* 觸控 */
+.act-headPat .whole { animation: nuzzle calc(var(--duration) / 2) ease-in-out 2; }
+.act-headPat .ear { animation: ear-fold var(--duration) ease-in-out; }
+.act-bodyTickle .whole { animation: wiggle calc(var(--duration) / 5) ease-in-out 5; }
+.act-feetJump .whole { animation: jump var(--duration) ease-out; }
+.act-tailSurprise .whole { animation: startle var(--duration) ease-out; }
+.act-tailSurprise .tail { animation: wag 0.2s ease-in-out infinite; }
+.act-hug .whole { animation: hug var(--duration) ease-in-out; }
+.act-hug .arm.left { animation: hug-left var(--duration) ease-in-out; }
+.act-hug .arm.right { animation: hug-right var(--duration) ease-in-out; }
+
+/* 星星 */
+.act-celebrate .whole { animation: hop calc(var(--duration) / 3) ease-out 3; }
+.act-celebrate .arm { animation: arms-up calc(var(--duration) / 3) ease-in-out 3; }
+.act-ponder .whole { animation: ponder var(--duration) ease-in-out; }
+
+@keyframes breathe { 50% { transform: scale(1.02, 0.97); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes wag { 50% { transform: rotate(-14deg); } }
+@keyframes look { 15%, 40% { transform: translateX(-16px); } 60%, 85% { transform: translateX(16px); } }
+@keyframes stretch { 20% { transform: scale(1.08, 0.88); } 50%, 75% { transform: scale(0.9, 1.14); } }
+@keyframes arms-up { 40%, 70% { transform: rotate(180deg) translateY(-4px); } }
+@keyframes yawn { 40%, 70% { transform: rotate(-4deg) scale(0.97, 1.06); } }
+@keyframes sit { 15%, 85% { transform: scale(1.1, 0.84); } }
+@keyframes hop { 40% { transform: translateY(-20px) scale(0.97, 1.04); } 85% { transform: scale(1.05, 0.94); } }
+@keyframes drift { 0% { transform: translateX(-110px) rotate(0); opacity: 0; } 12%, 88% { opacity: 1; } 100% { transform: translateX(110px) rotate(240deg); opacity: 0; } }
+@keyframes follow { 12% { transform: translate(-14px, -8px); } 88% { transform: translate(14px, -8px); } }
+@keyframes settle { 12%, 92% { transform: scale(1.12, 0.8); } }
+@keyframes float-up { 0% { transform: translateY(10px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(-18px); opacity: 0; } }
+@keyframes spin { 25% { transform: scaleX(0.15); } 50% { transform: scaleX(-1); } 75% { transform: scaleX(0.15); } }
+@keyframes sneeze {
+  30% { transform: rotate(-9deg) scale(0.97, 1.06); }
+  40% { transform: rotate(12deg) scale(1.08, 0.86); }
+  55% { transform: translateY(-34px) scale(0.94, 1.08); }
+  70% { transform: scale(1.1, 0.88); }
+}
+@keyframes tumble {
+  20% { transform: translateY(-40px) rotate(6deg); }
+  38% { transform: translateY(-6px) rotate(26deg); }
+  50%, 80% { transform: rotate(14deg) scale(1.14, 0.78); }
+  90% { transform: rotate(-4deg); }
+}
+@keyframes dance {
+  25% { transform: translateX(-16px) rotate(-9deg); }
+  50% { transform: scale(1.05, 0.92); }
+  75% { transform: translateX(16px) rotate(9deg); }
+}
+@keyframes dart { 0% { transform: translateX(-70px); opacity: 0; } 10% { opacity: 1; } 35% { transform: translateX(70px); } 60% { transform: translate(-60px, 20px); } 85% { transform: translate(40px, 10px) rotate(180deg); opacity: 1; } 100% { transform: translate(60px, -30px); opacity: 0; } }
+@keyframes chase { 15% { transform: none; } 45% { transform: translate(34px, -16px) rotate(9deg); } 70% { transform: translate(-32px, -16px) rotate(-9deg); } 90% { transform: translate(18px, -6px) rotate(5deg); } }
+@keyframes dash { 12% { transform: scale(1.1, 0.86); } 30% { transform: translateX(44px) skewX(-12deg); } 50% { transform: translateX(-44px) skewX(12deg); } 70% { transform: translateX(44px) skewX(-12deg); } 88% { transform: scale(1.06, 0.92); } }
+@keyframes levitate { 25% { transform: translateY(-26px); } 50% { transform: translateY(-20px) rotate(3deg); } 75% { transform: translateY(-28px) rotate(-3deg); } }
+@keyframes flicker { 50% { opacity: 0.15; } }
+@keyframes nuzzle { 50% { transform: scale(1.06, 0.92) rotate(4deg); } }
+@keyframes ear-fold { 20%, 80% { transform: scaleY(0.75); } }
+@keyframes wiggle { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+@keyframes jump { 15% { transform: scale(1.1, 0.84); } 50% { transform: translateY(-52px) scale(0.94, 1.08); } 85% { transform: scale(1.08, 0.9); } }
+@keyframes startle { 15% { transform: translateY(-30px) scale(0.92, 1.1); } 30%, 60% { transform: translateX(-10px) rotate(-5deg); } }
+@keyframes hug { 25%, 80% { transform: scale(1.1); } }
+@keyframes hug-left { 25%, 80% { transform: rotate(-75deg); } }
+@keyframes hug-right { 25%, 80% { transform: rotate(75deg); } }
+@keyframes ponder { 25%, 60% { transform: rotate(-6deg) scale(1.02, 0.95); } 85% { transform: rotate(2deg); } }

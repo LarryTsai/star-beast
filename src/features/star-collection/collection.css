@@ -1,0 +1,76 @@
+.star-row { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.gift-pill { display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 10px; border-radius: 24px; }
+.gift-pill svg { width: 30px; }
+.gift-pill.ready { background: #ff8fb4; border-color: #ff8fb4; color: var(--ink); animation: glow-pulse 1.6s ease-in-out infinite; }
+
+.star-collection { max-width: 640px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 40px; display: grid; gap: 28px; }
+.star-collection header { display: flex; justify-content: space-between; align-items: center; }
+.star-collection h1 { font-size: 1.5rem; }
+.star-collection section { display: grid; gap: 12px; text-align: center; }
+
+.count-label { font-size: 1.2rem; font-weight: 700; color: var(--muted); }
+.count-number { display: flex; justify-content: center; align-items: baseline; gap: 16px; line-height: 1; }
+.count-number strong { font-size: 5.5rem; color: var(--star); font-variant-numeric: tabular-nums; }
+.count-number span { font-size: 1.8rem; font-weight: 700; }
+.counting { container-type: inline-size; }
+.star-rows { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px 0; padding: 10px 6px; border-radius: 20px; background: var(--night-deep); }
+/* 五顆一小段，孩子比較好認數量 */
+.count-star:nth-child(10n + 6) { margin-left: 5px; }
+.count-star {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--line);
+  font-size: min(8cqw, 2.4rem);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.count-star.lit { color: var(--star); }
+.count-star.now { animation: count-pop 0.5s ease-out; }
+@keyframes count-pop { 40% { transform: scale(1.6) rotate(12deg); } }
+.count-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.hundreds { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.hundreds span {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 80px;
+  padding-top: 6px;
+  background: var(--star);
+  color: var(--ink);
+  font-weight: 800;
+  clip-path: polygon(50% 0, 64% 32%, 100% 37%, 74% 61%, 81% 97%, 50% 80%, 19% 97%, 26% 61%, 0 37%, 36% 32%);
+}
+
+.big-number { font-size: 2rem; color: var(--star); }
+.missing-stars { color: var(--star); font-size: 1.9rem; letter-spacing: 2px; line-height: 1.2; }
+.gift-ready { padding: 12px; border-radius: 16px; background: #ff8fb4; color: var(--ink); font-weight: 800; }
+.gifts { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 18px 14px; margin: 8px 0 0; padding: 0; }
+.gifts li { display: grid; justify-items: center; gap: 4px; max-width: 132px; overflow-wrap: anywhere; }
+.gifts strong { color: var(--star); font-size: 1.15rem; }
+.gifts em { font-style: normal; font-weight: 700; padding: 2px 10px; border-radius: 10px; background: var(--panel); }
+.gifts .ready svg { animation: gift-bounce 1.2s ease-in-out infinite; }
+@keyframes gift-bounce { 40% { transform: translateY(-10px) rotate(-5deg); } }
+
+.gift-settings { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.gift-settings li { display: grid; gap: 8px; padding: 14px; border-radius: 18px; background: var(--night-deep); }
+.gift-actions { display: flex; gap: 10px; }
+
+.power-cells { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+.power-cells span { height: 24px; border-radius: 7px; background: var(--night-deep); border: 2px solid var(--line); }
+.power-cells .filled { background: #ff8fb4; border-color: #ff8fb4; }
+.gear-list { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 0; }
+.gear-list li { display: grid; justify-items: center; gap: 2px; font-size: 0.9rem; }
+.gear-list svg { width: 100%; max-width: 110px; overflow: hidden; }
+.gear-list span { color: var(--star); font-weight: 700; }
+.gear-list .locked svg { filter: brightness(0); opacity: 0.4; }
+
+.toy-shelf { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 10px; margin: 0; padding: 0; }
+.toy-shelf li { display: grid; justify-items: center; align-content: end; gap: 4px; font-size: 0.9rem; font-weight: 700; }
+.toy-shelf svg { width: 100%; max-width: 72px; height: auto; }
+.toy-shelf .locked svg { filter: brightness(0); opacity: 0.4; }
+.toy-shelf .locked span { color: var(--star); }

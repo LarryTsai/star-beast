@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 每個家庭只能讀寫自己的資料，而且必須用 Google 登入
+    match /families/{uid} {
+      allow read, write: if isOwner(uid);
+      match /pages/{page} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+    function isOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+  }
+}

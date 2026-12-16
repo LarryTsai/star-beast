@@ -1,0 +1,85 @@
+export type CreatureAttribute = "LIGHTNING" | "STAR" | "FOREST" | "WATER";
+export type Actor = "CHILD" | "PARENT";
+
+export interface Creature {
+  id: string;
+  name: string;
+  description: string;
+  /** 初始幼年精靈無屬性 */
+  attribute?: CreatureAttribute;
+  stage: number;
+}
+
+export interface GameProfile {
+  childId: string;
+  stars: number;
+  currentCreatureId: string;
+  evolutionStage: number;
+}
+
+export interface GameSettings {
+  childDailyStarLimit: number;
+  /** 進化階段 → 星星門檻 */
+  evolutionThresholds: Record<number, number>;
+  soundEnabled: boolean;
+  /** 0–1 */
+  soundVolume: number;
+  voiceEnabled: boolean;
+  /** 0–1 */
+  voiceVolume: number;
+  musicEnabled: boolean;
+  /** 0–1 */
+  musicVolume: number;
+  socialEventsEnabled: boolean;
+  /** 節日期間換上節日背景和裝扮 */
+  seasonsEnabled: boolean;
+  reducedMotion: boolean;
+  gifts: Gift[];
+  roomTheme: RoomTheme;
+  /** 孩子幫精靈取的名字，進化後沿用；空字串代表還沒取 */
+  petName: string;
+}
+
+export type RoomTheme = "bedroom" | "garden" | "space";
+
+/** 已打開、擺在房間裡的玩具；位置為房間寬高的百分比 */
+export interface RoomItem {
+  toyId: string;
+  x: number;
+  y: number;
+  openedAt: string;
+}
+
+/** 家長準備的真實禮物，累計星星達標後可以領 */
+export interface Gift {
+  id: string;
+  name: string;
+  stars: number;
+  givenAt?: string;
+}
+
+export interface UnlockedCreature {
+  creatureId: string;
+  unlockedAt: string;
+}
+
+/** 首次達標時建立；尚無 chosenAt 即為待進化狀態 */
+export interface EvolutionRecord {
+  stage: number;
+  reachedAt: string;
+  chosenCreatureId?: string;
+  chosenAt?: string;
+}
+
+export interface StarTransaction {
+  id: string;
+  /** 操作要求的增減數量，扣點為負數 */
+  requestedAmount: number;
+  /** 實際增減數量，扣到 0 為止 */
+  amount: number;
+  type: "ADD" | "SUBTRACT" | "UNDO";
+  reason?: string;
+  actor: Actor;
+  createdAt: string;
+  reversesTransactionId?: string;
+}

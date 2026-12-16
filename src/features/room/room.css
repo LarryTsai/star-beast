@@ -1,0 +1,179 @@
+.room-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 28px;
+  background: linear-gradient(var(--wall) 62%, var(--edge) 62% 63.5%, var(--floor) 63.5%);
+}
+.room-backdrop[data-scenery="bedroom"] { --wall: #8f9be8; --edge: #fff; --floor: #e0ae7c; }
+.room-backdrop[data-scenery="garden"] { --wall: #8fd6ff; --edge: #6dbb55; --floor: #8ed071; }
+.room-backdrop[data-scenery="space"] { --wall: #241f5c; --edge: #8f8cc0; --floor: #aaa7d8; }
+.room-backdrop[data-scenery="forest"] { --wall: #c8ecb8; --edge: #6aa84f; --floor: #8bc46c; }
+.room-backdrop[data-scenery="sea"] { --wall: #4fb3dc; --edge: #f7e0a6; --floor: #f3d58e; }
+.room-decor { position: absolute; }
+.room-decor.standing { bottom: 37%; }
+.room-decor svg { display: block; width: 100%; overflow: visible; }
+.room-fence {
+  position: absolute;
+  inset: auto 0 37%;
+  height: 13%;
+  background:
+    linear-gradient(transparent 22%, #fff 22% 36%, transparent 36% 62%, #fff 62% 76%, transparent 76%),
+    repeating-linear-gradient(90deg, #fff 0 16px, transparent 16px 30px);
+}
+
+/* 玩具尺寸以 cqmin 計算 */
+.toy-layer { position: absolute; inset: 0; isolation: isolate; container-type: size; pointer-events: none; }
+.toy { position: absolute; padding: 0; border: 0; background: none; transform: translate(-50%, -100%); }
+.toy span, .toy-figure { display: block; }
+.toy-figure { width: 100%; overflow: visible; filter: drop-shadow(0 3px 2px rgb(20 20 60 / 0.25)); }
+.toy.movable {
+  pointer-events: auto;
+  min-width: 48px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.toy.dragging { cursor: grabbing; }
+.toy.dragging span { transform: scale(1.15) rotate(-4deg); }
+.toy-bounce { transform-origin: 50% 100%; animation: toy-bounce 0.6s ease-out; }
+@keyframes toy-bounce {
+  25% { transform: scale(1.12, 0.82); }
+  55% { transform: translateY(-22%) scale(0.95, 1.08) rotate(6deg); }
+  85% { transform: scale(1.05, 0.94); }
+}
+
+.room-page {
+  max-width: 1100px;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.room-page header { display: flex; justify-content: space-between; align-items: center; }
+.room-page h1 { font-size: 1.4rem; }
+.room {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  overflow: hidden;
+  border-radius: 28px;
+}
+.room > .bubble { position: relative; z-index: 150; }
+.room-creature {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  width: 62cqmin;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translateX(-50%);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.room-creature svg { display: block; width: 100%; overflow: visible; pointer-events: none; }
+.friend-pair { position: absolute; inset: auto 4% 5%; display: grid; align-items: end; }
+.room-tip { text-align: center; color: var(--muted); }
+.room-choices, .room-places { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.room-choices .button { padding-inline: 14px; }
+.room-places .button { flex: 1; padding-inline: 6px; }
+
+/* 首頁的房間：只當背景，玩具擺著看 */
+.stage > :is(.bubble, .creature) { position: relative; z-index: 1; }
+.stage > .name-tag { inset: 10px auto auto 10px; z-index: 2; }
+.home-gate {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  background: var(--star);
+  border-color: #fff;
+  color: var(--ink);
+}
+.gift-drop {
+  position: absolute;
+  left: 6px;
+  bottom: 8px;
+  z-index: 3;
+  width: 92px;
+  padding: 6px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: gift-hop 1.2s ease-in-out infinite;
+}
+.gift-drop svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 10px #fff6c4); }
+.gift-drop b {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 28px;
+  padding: 3px 6px;
+  border-radius: 14px;
+  background: #e5386d;
+  color: #fff;
+}
+@keyframes gift-hop {
+  0%, 60%, 100% { transform: none; }
+  30% { transform: translateY(-12%) rotate(4deg); }
+}
+
+.gift-knock {
+  width: min(62vw, 34dvh, 300px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gift-knock span { display: block; }
+.gift-knock svg { display: block; width: 100%; height: auto; }
+.gift-knock .inviting { animation: gift-hop 1.2s ease-in-out infinite; }
+.gift-knock .knocked { animation: gift-shake 0.5s ease-in-out; }
+@keyframes gift-shake {
+  20% { transform: rotate(-10deg) scale(1.08); }
+  45% { transform: rotate(9deg) scale(1.1); }
+  70% { transform: rotate(-6deg); }
+}
+.gift-count { font-size: 2.6rem; font-weight: 800; color: var(--star); }
+.gift-reveal {
+  position: relative;
+  width: min(60vw, 38dvh, 320px);
+  aspect-ratio: 1;
+  animation: gift-pop 0.8s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.gift-reveal .toy-figure { position: relative; }
+.gift-rays {
+  position: absolute;
+  inset: -30%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 226 122 / 0.4) 0 12deg, transparent 12deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 25%, transparent 70%);
+  mask: radial-gradient(circle, #000 25%, transparent 70%);
+  animation: gift-rays 14s linear infinite;
+}
+@keyframes gift-pop { from { transform: scale(0.1) rotate(-30deg); } }
+@keyframes gift-rays { to { transform: rotate(360deg); } }
+
+/* 橫放手機：房間占滿左邊，按鈕放右邊 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .room-page { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr); grid-template-rows: auto auto 1fr auto; gap: 8px 16px; }
+  .room { grid-column: 1; grid-row: 1 / -1; }
+  .room-page > :not(.room) { grid-column: 2; }
+  .room-page h1 { font-size: 1.1rem; }
+  .room-choices { align-content: start; }
+  .room-choices .button { padding-inline: 10px; }
+  .room-places .button { flex: 1 0 40%; min-height: 48px; }
+}
+.stage > .bubble { z-index: 4; pointer-events: none; }

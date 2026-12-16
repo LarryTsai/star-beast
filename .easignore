@@ -1,0 +1,14 @@
+# 上傳到 Expo 打包時不需要的檔案；有這個檔案時不會再看 .gitignore
+.git/
+.claude/
+.env*
+node_modules/
+dist/
+docs/
+*.log
+*.jks
+*.keystore
+*.bak
+mobile/.expo/
+mobile/android/
+mobile/ios/

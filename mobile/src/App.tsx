@@ -1,0 +1,287 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useReducedMotion } from "react-native-reanimated";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { createCloudSync, type CloudSync } from "@game/cloud/cloudSync";
+import { useCloud } from "@game/cloud/useCloud";
+import type { AudioEngine } from "@game/engine/audio-engine/effects";
+import { creatureById } from "@game/features/creature-system/creatures";
+import { powerOf } from "@game/features/creature-system/power";
+import { waitingToys } from "@game/features/room/toys";
+import { useCreature } from "@game/features/creature-system/useCreature";
+import { starsCollected } from "@game/features/star-collection/collection";
+import { useGame, type GameListener } from "@game/features/star-system/useGame";
+import { createGameRepository, type GameRepository, type GameSnapshot } from "@game/storage/repositories/gameRepository";
+import { EncyclopediaScreen } from "./encyclopedia/EncyclopediaScreen";
+import { EvolutionCeremony } from "./evolution/EvolutionCeremony";
+import { FullDialog, NameDialog, SubtractDialog } from "./home/HomeDialogs";
+import { HomeScreen, type HomeRequest } from "./home/HomeScreen";
+import { StillContext } from "./motion";
+import { ParentScreen } from "./parent/ParentScreen";
+import { createNativeAudio } from "./platform/audio";
+import { connectToCloud } from "./platform/cloud";
+import { watchNetwork } from "./platform/network";
+import { note, startDiary } from "./platform/diary";
+import { openDb } from "./platform/openDb";
+import { GiftOpening } from "./room/GiftOpening";
+import { RoomScreen } from "./room/RoomScreen";
+import { SeasonContext, seasonArtOn } from "./season/seasonArt";
+import { TheaterScreen } from "./theater/TheaterScreen";
+import { StarPanels } from "./stars/StarPanels";
+import { Rescue } from "./ui/Rescue";
+import { COLORS } from "./ui/theme";
+import { AudioProvider, Button, Page, ParentGate, T } from "./ui/ui";
+
+interface Ready {
+  repository: GameRepository;
+  initial: GameSnapshot;
+  cloud: CloudSync;
+}
+
+/** 網路太慢時先用這台的資料開始，同步在背景繼續 */
+const STARTUP_WAIT_MS = 4000;
+
+let diary: Promise<void> | undefined;
+const startDiaryOnce = () => (diary ??= startDiary());
+
+async function prepare(tell: (message: string) => void): Promise<Ready> {
+  await startDiaryOnce();
+  const repository = createGameRepository(await openDb());
+  const cloud = createCloudSync(repository, connectToCloud, await watchNetwork());
+  const { linkedUid } = (await repository.readForSync()).state;
+  if (linkedUid && cloud.available) tell("正在拿最新的進度…");
+  await Promise.race([cloud.start(), new Promise((done) => setTimeout(done, STARTUP_WAIT_MS))]);
+  return { repository, cloud, initial: await repository.load() };
+}
+
+export function App() {
+  const audio = useMemo(createNativeAudio, []);
+  const [ready, setReady] = useState<Ready>();
+  const [message, setMessage] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    setFailed(false);
+    prepare((text) => current && setMessage(text)).then(
+      (result) => current && setReady(result),
+      (error: unknown) => {
+        console.error(error);
+        if (current) setFailed(true);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [attempt]);
+
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider style={styles.root}>
+        <StatusBar style="light" />
+        <AudioProvider value={audio}>
+          {ready ? (
+            <Rescue onBack={() => undefined}>
+              <GameApp {...ready} audio={audio} />
+            </Rescue>
+          ) : (
+            <View style={styles.loading}>
+              {failed ? (
+                <>
+                  <T heading center size={1.3}>
+                    星獸樂園打不開
+                  </T>
+                  <T center>無法讀取這台裝置上的遊戲資料。請確認手機還有空間，再試一次。</T>
+                  <Button kind="primary" onPress={() => setAttempt((n) => n + 1)}>
+                    再試一次
+                  </Button>
+                </>
+              ) : (
+                <T live center>
+                  {message}
+                </T>
+              )}
+            </View>
+          )}
+        </AudioProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+type Screen = "home" | "parent" | "encyclopedia" | "stars" | "room" | "theater";
+
+function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEngine }) {
+  const listener = useRef<GameListener>(null);
+  const game = useGame(repository, initial, listener);
+  const cloudState = useCloud(cloud, game);
+  const { snapshot } = game;
+  const { settings, profile } = snapshot;
+  const form = creatureById(profile.currentCreatureId);
+  const [overlay, setOverlay] = useState<HomeRequest>();
+  const [view, setView] = useState<Screen>("home");
+  const close = () => setOverlay(undefined);
+  const [goHome] = useState(() => () => setView("home"));
+  const still = useReducedMotion() || settings.reducedMotion;
+
+  const dressUp = settings.seasonsEnabled && (view === "home" || view === "room");
+  const season = dressUp ? seasonArtOn(new Date()) : undefined;
+
+  const creature = useCreature({
+    attribute: form.attribute,
+    audio,
+    active: view === "home" && !overlay,
+    visitsEnabled: settings.socialEventsEnabled,
+  });
+  const { lastTouch, welcome } = creature;
+  useEffect(() => {
+    listener.current = creature;
+  });
+  const doing = overlay ? `${view}／${overlay.kind}` : view;
+  useEffect(() => note(`畫面 ${doing}`), [doing]);
+  useEffect(() => audio.configure(settings), [audio, settings]);
+  useEffect(() => {
+    const timer = setTimeout(welcome, 800);
+    return () => clearTimeout(timer);
+  }, [welcome]);
+
+  function screen() {
+    switch (view) {
+      case "parent":
+        return (
+          <ParentScreen
+            game={game}
+            cloud={cloud}
+            cloudState={cloudState}
+            onExit={goHome}
+            onTheater={() => setView("theater")}
+          />
+        );
+      case "theater":
+        return <TheaterScreen onExit={() => setView("parent")} />;
+      case "room":
+        return (
+          <RoomScreen
+            game={game}
+            me={form}
+            worn={powerOf(starsCollected(snapshot.transactions)).worn}
+            onExit={goHome}
+          />
+        );
+      case "stars":
+        return (
+          <Page title="我的星星" onExit={goHome} maxWidth={640}>
+            <StarPanels snapshot={snapshot} onOpenToy={(toy) => setOverlay({ kind: "toy", toy })} />
+          </Page>
+        );
+      case "encyclopedia":
+        return <EncyclopediaScreen snapshot={snapshot} onExit={goHome} />;
+      default:
+        return <HomeScreen game={game} creature={creature} onOpen={setOverlay} onGo={setView} />;
+    }
+  }
+
+  return (
+    <StillContext.Provider value={still}>
+      <View style={styles.root} onTouchStart={lastTouch}>
+        <SeasonContext.Provider value={season}>
+          <Rescue key={view} onBack={goHome}>
+            {screen()}
+          </Rescue>
+        </SeasonContext.Provider>
+      </View>
+
+      {overlay?.kind === "add" && (
+        <ParentGate
+          title={`請家長幫忙加 ${overlay.amount} 顆星星`}
+          confirmLabel={`加 ${overlay.amount} 顆`}
+          onCancel={close}
+          onPass={() => {
+            close();
+            void game.changeStars({ amount: overlay.amount, actor: "PARENT" });
+          }}
+        />
+      )}
+      {overlay?.kind === "subtract" && (
+        <SubtractDialog
+          stars={snapshot.stars}
+          onCancel={close}
+          onConfirm={(amount) => {
+            close();
+            void game.changeStars({ amount, actor: "PARENT" });
+          }}
+        />
+      )}
+      {overlay?.kind === "full" && (
+        <FullDialog
+          limit={settings.childDailyStarLimit}
+          onCancel={close}
+          onAdd={() => {
+            close();
+            void game.changeStars({ amount: 1, actor: "PARENT" });
+          }}
+          onRaise={(childDailyStarLimit) => {
+            close();
+            void game.updateSettings({ childDailyStarLimit });
+          }}
+        />
+      )}
+      {overlay?.kind === "enter" && (
+        <ParentGate
+          title="進入家長模式"
+          confirmLabel="進入"
+          onCancel={close}
+          onPass={() => {
+            close();
+            setView("parent");
+          }}
+        />
+      )}
+      {overlay?.kind === "name" && (
+        <NameDialog
+          current={settings.petName}
+          speciesName={form.name}
+          onCancel={close}
+          onSave={(petName) => {
+            close();
+            void game.updateSettings({ petName });
+          }}
+        />
+      )}
+      {overlay?.kind === "toy" && (
+        <GiftOpening
+          key={overlay.toy.id}
+          toy={overlay.toy}
+          next={waitingToys(starsCollected(snapshot.transactions), snapshot.room).find(
+            (toy) => toy.id !== overlay.toy.id,
+          )}
+          onNext={(toy) => setOverlay({ kind: "toy", toy })}
+          onOpen={game.openToy}
+          onClose={(opened) => {
+            close();
+            if (opened) setView("room");
+          }}
+        />
+      )}
+      {overlay?.kind === "evolve" && (
+        <EvolutionCeremony
+          current={form}
+          stage={form.stage + 1}
+          onChoose={game.chooseEvolution}
+          onClose={(evolved) => {
+            close();
+            creature.endEvolution(evolved);
+          }}
+        />
+      )}
+    </StillContext.Provider>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: COLORS.night },
+  loading: { flex: 1, justifyContent: "center", gap: 16, padding: 28 },
+});

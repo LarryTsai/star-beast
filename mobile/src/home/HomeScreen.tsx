@@ -1,0 +1,384 @@
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { creatureById } from "@game/features/creature-system/creatures";
+import { powerOf } from "@game/features/creature-system/power";
+import type { CreatureControl } from "@game/features/creature-system/useCreature";
+import { pendingEvolution } from "@game/features/evolution-system/evolutionRules";
+import { nextToy, TOYS, waitingToys, type Toy } from "@game/features/room/toys";
+import { giftProgress, starsCollected } from "@game/features/star-collection/collection";
+import { childStarsLeft, nextMilestone } from "@game/features/star-system/starRules";
+import type { Game } from "@game/features/star-system/useGame";
+import type { GameSnapshot } from "@game/storage/repositories/gameRepository";
+import { MagicShow, SpellTray } from "../magic/Magic";
+import { useMagic } from "../magic/useMagic";
+import { motion, play, useStill } from "../motion";
+import { GiftBox } from "../room/GiftBox";
+import { ToyLayer } from "../room/ToyLayer";
+import { StarPanels } from "../stars/StarPanels";
+import type { RoomItem } from "@game/shared/types/game";
+import { HomeScenery, StarIcon } from "../ui/Scenery";
+import { COLORS, useLayout } from "../ui/theme";
+import { Button, ProgressBar, Pulse, T, useAudio } from "../ui/ui";
+import { Stage } from "./Stage";
+import { StarBurst } from "./StarBurst";
+import { StarCounter } from "./StarCounter";
+
+export type HomeRequest =
+  | { kind: "add"; amount: number }
+  | { kind: "subtract" | "enter" | "evolve" | "name" | "full" }
+  | { kind: "toy"; toy: Toy };
+
+interface Props {
+  game: Game;
+  creature: CreatureControl;
+  onOpen(request: HomeRequest): void;
+  onGo(view: "encyclopedia" | "stars" | "room"): void;
+}
+
+const GIFT_HOP = motion({ 30: { y: -26, rotate: 4 }, 60: {} }, { ms: 1200, times: "infinite" });
+
+/** 直放平板至少這麼高，才在舞台下面放面板 */
+const PANELS_BELOW_MIN_HEIGHT = 1180;
+/** 面板最多佔畫面高度的比例，其餘留給舞台 */
+const PANELS_BELOW_SHARE = 0.28;
+
+export function HomeScreen({ game, creature, onOpen, onGo }: Props) {
+  const { snapshot, busy } = game;
+  const { settings, profile } = snapshot;
+  const { tablet, landscape, shortLandscape, insets, rem, height } = useLayout();
+  // 直放的平板要夠高，面板才放在舞台下面；不夠高就跟手機一樣用按鈕打開，精靈才不會被擠小
+  const panelsBelow = tablet && !landscape && height >= PANELS_BELOW_MIN_HEIGHT;
+  const panelsShown = (tablet && landscape) || panelsBelow;
+  const still = useStill();
+  const audio = useAudio();
+  const form = creatureById(profile.currentCreatureId);
+  const collected = starsCollected(snapshot.transactions);
+  const waiting = waitingToys(collected, snapshot.room);
+  const magic = useMagic(form.attribute);
+  const [choosing, setChoosing] = useState(false);
+  const left = childStarsLeft(snapshot, new Date());
+  const starIcon = useRef<ComponentRef<typeof View>>(null);
+
+  const header = (
+    <Header onEncyclopedia={() => onGo("encyclopedia")} onParent={() => onOpen({ kind: "enter" })} />
+  );
+  const counter = (
+    <View style={[styles.starRow, styles.glass]}>
+      <StarCounter stars={snapshot.stars} size={shortLandscape ? 1.8 : 2.4} iconRef={starIcon} />
+      {!panelsShown && <GiftPill snapshot={snapshot} collected={collected} onOpen={() => onGo("stars")} />}
+    </View>
+  );
+  const frameRef = useRef<ComponentRef<typeof View>>(null);
+  const stageRef = useRef<ComponentRef<typeof View>>(null);
+  const [frame, setFrame] = useState({ width: 0, height: 0 });
+  const [ground, setGround] = useState(0);
+  /** 找出角色腳底在畫面上的位置，讓背景的草地對過去 */
+  const place = () =>
+    frameRef.current?.measureInWindow((_fx, fy) =>
+      stageRef.current?.measureInWindow((_x, y, _w, h) => setGround(y + h - STAGE_FLOOR - fy)),
+    );
+  // 轉方向時舞台可能只是跟著外層移動，自己不會收到版面變更
+  useEffect(() => void place(), [frame]);
+  const stage = (
+    <View ref={stageRef} style={styles.stageBox} onLayout={place}>
+    <Stage
+      {...creature}
+      attribute={magic.look}
+      power={powerOf(collected)}
+      petName={settings.petName}
+      onRename={() => onOpen({ kind: "name" })}
+      backdrop={<ToyLayer items={snapshot.room.map(onGrass)} />}
+    >
+      <Button kind="primary" onPress={() => onGo("room")} style={styles.homeGate}>
+        我的家
+      </Button>
+      <MagicShow showing={magic.showing} />
+      <Button
+        kind="pink"
+        selected={choosing}
+        label="唸咒語"
+        onPress={() => setChoosing((open) => !open)}
+        style={styles.wand}
+      >
+        <T size={1.5}>🪄</T>
+        <T bold size={0.85} color={COLORS.ink}>
+          咒語
+        </T>
+      </Button>
+      {choosing && (
+        <SpellTray
+          onCast={(spell) => {
+            setChoosing(false);
+            if (creature.cast(spell)) magic.begin(spell);
+          }}
+        />
+      )}
+      {waiting.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`打開禮物，有 ${waiting.length} 個`}
+          style={styles.giftDrop}
+          onPress={() => {
+            audio.play("button");
+            onOpen({ kind: "toy", toy: waiting[0]! });
+          }}
+        >
+          <Animated.View style={still ? undefined : play(GIFT_HOP)}>
+            <GiftBox rank={TOYS.indexOf(waiting[0]!)} state="ready" size={80} />
+          </Animated.View>
+          {waiting.length > 1 && (
+            <View style={styles.giftCount}>
+              <T bold>{waiting.length}</T>
+            </View>
+          )}
+        </Pressable>
+      )}
+    </Stage>
+    </View>
+  );
+  const evolution = (
+    <Evolution
+      snapshot={snapshot}
+      onEvolve={() => {
+        creature.beginEvolution();
+        onOpen({ kind: "evolve" });
+      }}
+    />
+  );
+  const actions = (
+    <View style={{ gap: 10 }}>
+      <Button
+        kind="primary"
+        silent
+        size={1.5}
+        disabled={busy}
+        label={left > 0 ? "我好棒，加一顆星星" : "今天自己加的星星滿了，請家長再加"}
+        onPress={() => {
+          // 滿了也照樣送出，精靈才會說話；同時讓家長可以馬上再加，不會卡住
+          void game.changeStars({ amount: 1, actor: "CHILD" });
+          if (left === 0) onOpen({ kind: "full" });
+        }}
+        style={{ minHeight: shortLandscape ? 56 : rem * 4.6, borderRadius: 24 }}
+      >
+        <View style={styles.plusOne}>
+          <StarIcon size={shortLandscape ? 30 : rem * 2.1} />
+          <T bold size={1.5} color={COLORS.ink}>
+            {left > 0 ? "我好棒 +1" : "收滿了！請家長再加"}
+          </T>
+        </View>
+      </Button>
+      <View style={styles.row}>
+        {[2, 3].map((amount) => (
+          <Button key={amount} disabled={busy} style={styles.grow} onPress={() => onOpen({ kind: "add", amount })}>
+            {`+${amount}`}
+          </Button>
+        ))}
+        <Button disabled={busy || snapshot.stars === 0} style={styles.grow} onPress={() => onOpen({ kind: "subtract" })}>
+          減少
+        </Button>
+      </View>
+    </View>
+  );
+
+  const page = {
+    paddingTop: insets.top + 10,
+    paddingBottom: insets.bottom + 12,
+    paddingLeft: insets.left + (tablet ? 28 : 16),
+    paddingRight: insets.right + (tablet ? 28 : 16),
+  };
+  const panels = (style: object, content: object) => (
+    <ScrollView style={[styles.panels, style]} contentContainerStyle={content}>
+      <StarPanels snapshot={snapshot} boxed onOpenToy={(toy) => onOpen({ kind: "toy", toy })} />
+    </ScrollView>
+  );
+
+  if (shortLandscape) {
+    return (
+      <Frame
+        style={page}
+        innerRef={frameRef}
+        onSize={setFrame}
+        scenery={<HomeScenery width={frame.width} height={frame.height} ground={ground} />}
+      >
+        {header}
+        <View style={styles.split}>
+          <View style={styles.grow}>{stage}</View>
+          <View style={[styles.grow, styles.side]}>
+            {counter}
+            {evolution}
+            {actions}
+          </View>
+        </View>
+        <StarBurst flight={creature.flight} target={starIcon} />
+      </Frame>
+    );
+  }
+  if (tablet && landscape) {
+    return (
+      <Frame
+        style={page}
+        innerRef={frameRef}
+        onSize={setFrame}
+        scenery={<HomeScenery width={frame.width} height={frame.height} ground={ground} />}
+      >
+        {header}
+        <View style={[styles.split, { gap: 28 }]}>
+          <View style={{ flex: 1.35, gap: 10 }}>
+            {counter}
+            {stage}
+            {evolution}
+            {actions}
+          </View>
+          {panels({ flex: 1 }, { gap: 16 })}
+        </View>
+        <StarBurst flight={creature.flight} target={starIcon} />
+      </Frame>
+    );
+  }
+  return (
+    <Frame
+        style={page}
+        innerRef={frameRef}
+        onSize={setFrame}
+        scenery={<HomeScenery width={frame.width} height={frame.height} ground={ground} />}
+      >
+      {header}
+      {counter}
+      {stage}
+      {evolution}
+      {actions}
+      {panelsBelow && panels({ maxHeight: height * PANELS_BELOW_SHARE, flexGrow: 0 }, styles.panelGrid)}
+      <StarBurst flight={creature.flight} target={starIcon} />
+    </Frame>
+  );
+}
+
+/** 舞台底部到角色腳底的距離，和 Stage 的 floor 一致 */
+const STAGE_FLOOR = 10;
+
+/** 房間的地板從 62% 高開始，首頁的草地比較矮；地上的玩具依前後順序縮進草地裡，才不會浮在天空 */
+const ROOM_FLOOR = 62;
+const GRASS = 88;
+const onGrass = (item: RoomItem): RoomItem =>
+  item.y < ROOM_FLOOR
+    ? item
+    : { ...item, y: GRASS + ((item.y - ROOM_FLOOR) / (100 - ROOM_FLOOR)) * (100 - GRASS) };
+
+interface FrameProps {
+  style: object;
+  innerRef: RefObject<ComponentRef<typeof View> | null>;
+  onSize(size: { width: number; height: number }): void;
+  scenery: ReactNode;
+  children: ReactNode;
+}
+
+/** 背景畫在最底層；畫面大小變了就重新對齊草地 */
+const Frame = ({ style, innerRef, onSize, scenery, children }: FrameProps) => (
+  <View
+    ref={innerRef}
+    style={[styles.home, style]}
+    onLayout={({ nativeEvent: { layout } }) => onSize({ width: layout.width, height: layout.height })}
+  >
+    {scenery}
+    {children}
+  </View>
+);
+
+function Header({ onEncyclopedia, onParent }: { onEncyclopedia(): void; onParent(): void }) {
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    if (!hint) return;
+    const timer = setTimeout(() => setHint(false), 2500);
+    return () => clearTimeout(timer);
+  }, [hint]);
+  return (
+    <View style={[styles.header, styles.glass]}>
+      <T heading size={1.35} style={styles.grow}>
+        {hint ? "家長請按久一點" : "星獸樂園"}
+      </T>
+      <Button kind="quiet" icon="book" onPress={onEncyclopedia}>
+        圖鑑
+      </Button>
+      <Button kind="quiet" icon="parent" onPress={() => setHint(true)} onLongPress={onParent}>
+        家長
+      </Button>
+    </View>
+  );
+}
+
+/** 隨時看得到離下一個禮物多近 */
+function GiftPill({ snapshot, collected, onOpen }: { snapshot: GameSnapshot; collected: number; onOpen(): void }) {
+  const { ready, next } = giftProgress(collected, snapshot.settings.gifts);
+  const unopened = waitingToys(collected, snapshot.room).length;
+  // 遊戲玩具和真實禮物，顯示比較快拿到的那個
+  const remaining = Math.min(next?.remaining ?? Infinity, nextToy(collected)?.remaining ?? Infinity);
+  const text =
+    ready.length > 0
+      ? "可以領禮物囉！"
+      : unopened > 0
+        ? "禮物可以打開囉！"
+        : Number.isFinite(remaining)
+          ? `再 ${remaining} 顆`
+          : "我的星星";
+  const lit = ready.length > 0 || unopened > 0;
+  const pill = (
+    <Button kind={lit ? "pink" : "plain"} onPress={onOpen} label={text} style={styles.pill}>
+      <GiftBox rank={0} state="ready" size={30} />
+      <T bold color={lit ? COLORS.ink : undefined}>
+        {text}
+      </T>
+    </Button>
+  );
+  return lit ? <Pulse>{pill}</Pulse> : pill;
+}
+
+function Evolution({ snapshot, onEvolve }: { snapshot: GameSnapshot; onEvolve(): void }) {
+  const next = nextMilestone(snapshot);
+  if (pendingEvolution(snapshot.evolutions)) {
+    return (
+      <Pulse>
+        <Button kind="pink" size={1.3} onPress={onEvolve} style={{ minHeight: 60 }}>
+          我要進化！
+        </Button>
+      </Pulse>
+    );
+  }
+  if (!next) {
+    return (
+      <View style={styles.glass}>
+        <T bold center size={1.1} color={COLORS.star}>
+          {`${snapshot.stars} 顆星星，更多進化敬請期待`}
+        </T>
+      </View>
+    );
+  }
+  const label = `再 ${Math.max(0, next.threshold - snapshot.stars)} 顆星星就能進化`;
+  return (
+    <View style={[styles.glass, { gap: 6 }]}>
+      <T center>{label}</T>
+      <ProgressBar value={snapshot.stars} max={next.threshold} label={label} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  home: { flex: 1, gap: 10, backgroundColor: COLORS.night },
+  grow: { flex: 1 },
+  row: { flexDirection: "row", gap: 10 },
+  header: { flexDirection: "row", alignItems: "center", gap: 8 },
+  starRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16 },
+  /** 亮色背景上的字要有深色底才看得清楚 */
+  glass: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: "rgba(27, 31, 77, 0.62)" },
+  stageBox: { flex: 1, minHeight: 0 },
+  plusOne: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  pill: { flexDirection: "row", gap: 8, paddingVertical: 4, borderRadius: 24 },
+  homeGate: { position: "absolute", top: 10, right: 10, borderColor: "#fff" },
+  wand: { position: "absolute", right: 8, bottom: 8, minHeight: 58, paddingVertical: 2, paddingHorizontal: 10, borderRadius: 20, borderColor: "#fff" },
+  giftDrop: { position: "absolute", left: 8, bottom: 8, padding: 6 },
+  giftCount: { position: "absolute", top: 0, right: 0, minWidth: 28, alignItems: "center", paddingHorizontal: 6, borderRadius: 14, backgroundColor: "#e5386d" },
+  split: { flex: 1, flexDirection: "row", gap: 20, minHeight: 0 },
+  side: { justifyContent: "space-between", gap: 8 },
+  panels: { borderRadius: 24 },
+  panelGrid: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
+});

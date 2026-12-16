@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+.claude/settings.local.json
+*.bak
+*.tmp
+*.jks
+*.keystore
+google-services.json
+.expo/

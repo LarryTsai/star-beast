@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "星獸樂園",
+    "slug": "star-beast",
+    "version": "1.0.0",
+    "runtimeVersion": { "policy": "appVersion" },
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#2b2f6b",
+    "android": {
+      "package": "com.larry.starbeast",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundImage": "./assets/adaptive-icon-background.png",
+        "backgroundColor": "#2b2f6b"
+      },
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-sqlite",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset",
+      "expo-sharing"
+    ],
+    "experiments": {
+      "tsconfigPaths": false
+    },
+    "updates": { "url": "https://u.expo.dev/385b74c5-1f62-4fa3-8732-f4e93876b89e" },
+    "extra": { "eas": { "projectId": "385b74c5-1f62-4fa3-8732-f4e93876b89e" } },
+    "owner": "star-beast"
+  }
+}

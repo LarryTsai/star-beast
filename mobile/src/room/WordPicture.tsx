@@ -1,0 +1,64 @@
+import { Image, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
+import { Path, Svg } from "react-native-svg";
+import type { Thing } from "@game/features/vocabulary/vocabulary";
+
+/**
+ * 「找找看」的圖，正方形去背；美術畫好一張就在這裡加一行，會取代表情符號。
+ * 清單和規格在 docs/word-pictures.md。
+ */
+const PICTURES: Record<string, ImageSourcePropType> = {
+  star: require("../../../public/ui/star.webp"),
+  balloon: require("../../../public/toys/balloon.webp"),
+  robot: require("../../../public/toys/robot.webp"),
+};
+
+/** 有圖、有表情符號或能直接畫出來，才能出題 */
+export const canShow = ({ picture, emoji, color, shape, count, text }: Thing) =>
+  picture in PICTURES || (emoji ?? color ?? shape ?? count ?? text) !== undefined;
+
+export function WordPicture({ thing, size }: { thing: Thing; size: number }) {
+  const picture = PICTURES[thing.picture];
+  if (picture) {
+    return <Image source={picture} fadeDuration={0} accessibilityIgnoresInvertColors style={{ width: size, height: size }} />;
+  }
+  if (thing.color) {
+    return <View style={[styles.color, { width: size, height: size, borderRadius: size / 2, backgroundColor: thing.color }]} />;
+  }
+  if (thing.shape) {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <Path d={thing.shape} fill="#6f78e0" />
+      </Svg>
+    );
+  }
+  if (thing.count) {
+    // 一到四個排兩欄，更多排三或四欄，孩子可以一個一個數
+    const columns = thing.count === 1 ? 1 : thing.count <= 4 ? 2 : thing.count <= 9 ? 3 : 4;
+    const each = size / Math.max(columns, 2);
+    return (
+      <View style={[styles.many, { width: each * columns }]}>
+        {Array.from({ length: thing.count }, (_, i) => (
+          <Image key={i} source={PICTURES.star!} fadeDuration={0} style={{ width: each, height: each }} />
+        ))}
+      </View>
+    );
+  }
+  if (thing.text) {
+    return (
+      <Text allowFontScaling={false} style={[styles.text, { fontSize: size * 0.82, lineHeight: size }]}>
+        {thing.text}
+      </Text>
+    );
+  }
+  return (
+    <Text allowFontScaling={false} style={{ fontSize: size * 0.78, lineHeight: size, textAlign: "center" }}>
+      {thing.emoji}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  color: { borderWidth: 2, borderColor: "rgba(35, 38, 79, 0.25)" },
+  many: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
+  text: { fontWeight: "800", color: "#3d46b8", textAlign: "center", includeFontPadding: false },
+});
