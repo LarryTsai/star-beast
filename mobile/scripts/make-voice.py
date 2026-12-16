@@ -11,6 +11,7 @@
 
 import json
 import pathlib
+import subprocess
 import sys
 
 import lameenc
@@ -91,17 +92,7 @@ for line_id, text in lines.items():
     (out / f"{line_id}.mp3").write_bytes(encoder.encode(pcm) + encoder.flush())
     report.append((line_id, round(len(audio) / rate, 2), round(float(np.abs(audio).max()), 2), text))
 
-(app / "src/platform/recordings.ts").write_text(
-    'import type { AudioSource } from "expo-audio";\n\n'
-    "/**\n"
-    " * 精靈的英文語音，由 scripts/make-voice.py 產生，不要手動修改。\n"
-    " * 台詞在 docs/voice-en/lines-en.json，單字在 words.json；這裡沒有的台詞（例如精靈的名字）用手機內建語音。\n"
-    " */\n"
-    "export const RECORDINGS: Record<string, AudioSource> = {\n"
-    + "".join(f'  "{line_id}": require("../../assets/voice/{line_id}.mp3"),\n' for line_id in lines)
-    + "};\n",
-    encoding="utf-8",
-)
+subprocess.run([sys.executable, str(app / "scripts/pack-voice.py")], check=True)
 
 for row in report:
     print(*row, sep="\t")

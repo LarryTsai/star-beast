@@ -3,7 +3,8 @@ import * as Speech from "expo-speech";
 import { AppState } from "react-native";
 import type { AudioEngine, AudioSettings, MusicScene, SoundEffect } from "@game/engine/audio-engine/effects";
 import type { Line } from "@game/engine/dialogue-engine/lines";
-import { RECORDINGS } from "./recordings";
+import { PACKED, RECORDINGS } from "./recordings";
+import { unpackVoice } from "./voicePack";
 
 const SOUNDS: Record<SoundEffect, AudioSource> = {
   button: require("../../assets/sounds/button.wav"),
@@ -126,6 +127,19 @@ export function createNativeAudio(): AudioEngine {
     speaker.play();
   }
 
+  async function playPacked(line: Line) {
+    const session = { until: Date.now() + VOICE_LIMIT_MS, stop() {} };
+    current = session;
+    try {
+      const uri = await unpackVoice(line.id);
+      // 取出錄音的時候，可能已經換說別句了
+      if (current === session) playRecording({ uri });
+    } catch (error) {
+      console.warn("單字語音播放失敗", error);
+      if (current === session) await playDeviceVoice(line);
+    }
+  }
+
   async function playDeviceVoice(line: Line) {
     const session = { until: Date.now() + VOICE_LIMIT_MS, stop: () => void Speech.stop() };
     current = session;
@@ -242,7 +256,7 @@ export function createNativeAudio(): AudioEngine {
       }
       const recording = RECORDINGS[line.id];
       if (recording) attempt(() => playRecording(recording));
-      else void playDeviceVoice(line).catch(() => (current = undefined));
+      else void (line.id in PACKED ? playPacked(line) : playDeviceVoice(line)).catch(() => (current = undefined));
     },
     hush,
     music(scene) {

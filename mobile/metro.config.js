@@ -13,6 +13,9 @@ const artwork = ["creatures", "backgrounds", "ui", "toys", "seasons"]
 // 遊戲規則與圖片放在上層，和網頁版共用同一份
 config.watchFolders = [gameRules, ...artwork];
 
+// 合併後的單字語音
+config.resolver.assetExts = [...new Set([...config.resolver.assetExts, "bin"])];
+
 // 共用程式與圖片用到的套件一律取自 App 這邊，避免同時載入兩份 React
 config.resolver.resolveRequest = (context, name, platform) => {
   // tsconfig 的路徑對應只給型別檢查用，打包時由這裡處理
