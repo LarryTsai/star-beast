@@ -63,10 +63,10 @@ CHARACTERS = {
         "belly": (370, 735, 495, 850),
         "wings": True,
     },
-    # 朋友：表情圖還沒有，faces 先空著，表情層會是透明小圖
+    # 來串門子的朋友；耳朵形狀和裝飾顏色不同
     "forest": {
         "base": "654df9778efde45e",
-        "faces": [],
+        "faces": ["f0df43b646bc086d", "ea4f1224a9b92349", "44a891839bc22b77", "7baef65d1385c1fc"],
         "crown": ("orange", (335, 190, 530, 385)),
         "tail_star": (680, 600, 830, 785),
         "tail_color": "darkgreen",
@@ -77,7 +77,7 @@ CHARACTERS = {
     },
     "water": {
         "base": "a0654a824ba40090",
-        "faces": [],
+        "faces": ["4b3d8b017fc1a24d", "14e2b376915ef7a7", "e48f794fcc839099", "5bba823b96b50f7d"],
         "crown": ("deepblue", (385, 285, 480, 392)),
         "tail_star": (680, 660, 840, 812),
         "tail_color": "coral",
@@ -286,7 +286,8 @@ def slice_character(name, cfg):
     if faces:
         laugh, laugh_changed = faces["faceLaugh"]
         # 眨眼：大笑的眼睛配原本的嘴巴
-        eyes_only = laugh_changed & (yy < 500)
+        # 眼睛下緣比鼻子低，兩側要多蓋一點，但避開中間的鼻子和嘴巴
+        eyes_only = laugh_changed & ((yy < 500) | ((yy < 540) & (np.abs(xx - 432) > 52)))
         faces = {"faceBlink": (laugh, eyes_only), **faces}
     else:
         faces = dict.fromkeys(("faceBlink", *FACE_FILES), (solid, np.zeros((H, W), bool)))
