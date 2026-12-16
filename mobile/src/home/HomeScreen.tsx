@@ -8,6 +8,7 @@ import { pendingEvolution } from "@game/features/evolution-system/evolutionRules
 import { nextToy, TOYS, waitingToys, type Toy } from "@game/features/room/toys";
 import { giftProgress, starsCollected } from "@game/features/star-collection/collection";
 import { childStarsLeft, nextMilestone } from "@game/features/star-system/starRules";
+import { stickerProgress } from "@game/features/stickers/stickers";
 import type { Game } from "@game/features/star-system/useGame";
 import type { GameSnapshot } from "@game/storage/repositories/gameRepository";
 import { MagicShow, SpellTray } from "../magic/Magic";
@@ -16,6 +17,7 @@ import { motion, play, useStill } from "../motion";
 import { GiftBox } from "../room/GiftBox";
 import { ToyLayer } from "../room/ToyLayer";
 import { StarPanels } from "../stars/StarPanels";
+import { StickerPackFigure } from "../stickers/StickerFigure";
 import type { RoomItem } from "@game/shared/types/game";
 import { HomeScenery, StarIcon } from "../ui/Scenery";
 import { COLORS, useLayout } from "../ui/theme";
@@ -26,7 +28,7 @@ import { StarCounter } from "./StarCounter";
 
 export type HomeRequest =
   | { kind: "add"; amount: number }
-  | { kind: "subtract" | "enter" | "evolve" | "name" | "full" }
+  | { kind: "subtract" | "enter" | "evolve" | "name" | "full" | "sticker" }
   | { kind: "toy"; toy: Toy };
 
 interface Props {
@@ -34,8 +36,11 @@ interface Props {
   creature: CreatureControl;
   onOpen(request: HomeRequest): void;
   onGo(view: "encyclopedia" | "stars" | "room"): void;
+  onStickerBook(): void;
 }
 
+/** 首頁的貼紙包還沒選分類，封面畫星星 */
+const COVER = { name: "貼紙", emoji: "⭐" };
 const GIFT_HOP = motion({ 30: { y: -26, rotate: 4 }, 60: {} }, { ms: 1200, times: "infinite" });
 
 /** 直放平板至少這麼高，才在舞台下面放面板 */
@@ -43,7 +48,7 @@ const PANELS_BELOW_MIN_HEIGHT = 1180;
 /** 面板最多佔畫面高度的比例，其餘留給舞台 */
 const PANELS_BELOW_SHARE = 0.28;
 
-export function HomeScreen({ game, creature, onOpen, onGo }: Props) {
+export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Props) {
   const { snapshot, busy } = game;
   const { settings, profile } = snapshot;
   const { tablet, landscape, shortLandscape, insets, rem, height } = useLayout();
@@ -55,6 +60,7 @@ export function HomeScreen({ game, creature, onOpen, onGo }: Props) {
   const form = creatureById(profile.currentCreatureId);
   const collected = starsCollected(snapshot.transactions);
   const waiting = waitingToys(collected, snapshot.room);
+  const packs = stickerProgress(collected, snapshot.stickers).waiting;
   const magic = useMagic(form.attribute);
   const [choosing, setChoosing] = useState(false);
   const left = childStarsLeft(snapshot, new Date());
@@ -134,6 +140,26 @@ export function HomeScreen({ game, creature, onOpen, onGo }: Props) {
           )}
         </Pressable>
       )}
+      {waiting.length === 0 && packs > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`拆貼紙，有 ${packs} 包`}
+          style={styles.giftDrop}
+          onPress={() => {
+            audio.play("button");
+            onOpen({ kind: "sticker" });
+          }}
+        >
+          <Animated.View style={still ? undefined : play(GIFT_HOP)}>
+            <StickerPackFigure topic={COVER} width={58} />
+          </Animated.View>
+          {packs > 1 && (
+            <View style={styles.giftCount}>
+              <T bold>{packs}</T>
+            </View>
+          )}
+        </Pressable>
+      )}
     </Stage>
     </View>
   );
@@ -189,7 +215,13 @@ export function HomeScreen({ game, creature, onOpen, onGo }: Props) {
   };
   const panels = (style: object, content: object) => (
     <ScrollView style={[styles.panels, style]} contentContainerStyle={content}>
-      <StarPanels snapshot={snapshot} boxed onOpenToy={(toy) => onOpen({ kind: "toy", toy })} />
+      <StarPanels
+        snapshot={snapshot}
+        boxed
+        onOpenToy={(toy) => onOpen({ kind: "toy", toy })}
+        onOpenSticker={() => onOpen({ kind: "sticker" })}
+        onStickerBook={onStickerBook}
+      />
     </ScrollView>
   );
 
@@ -311,17 +343,22 @@ function Header({ onEncyclopedia, onParent }: { onEncyclopedia(): void; onParent
 function GiftPill({ snapshot, collected, onOpen }: { snapshot: GameSnapshot; collected: number; onOpen(): void }) {
   const { ready, next } = giftProgress(collected, snapshot.settings.gifts);
   const unopened = waitingToys(collected, snapshot.room).length;
-  // 遊戲玩具和真實禮物，顯示比較快拿到的那個
-  const remaining = Math.min(next?.remaining ?? Infinity, nextToy(collected)?.remaining ?? Infinity);
+  const stickers = stickerProgress(collected, snapshot.stickers);
+  // 玩具、貼紙和真實禮物，顯示最快拿到的那個
+  const remaining = Math.min(
+    ...[next, nextToy(collected), stickers].map((goal) => goal?.remaining ?? Infinity),
+  );
   const text =
     ready.length > 0
       ? "可以領禮物囉！"
       : unopened > 0
         ? "禮物可以打開囉！"
-        : Number.isFinite(remaining)
-          ? `再 ${remaining} 顆`
-          : "我的星星";
-  const lit = ready.length > 0 || unopened > 0;
+        : stickers.waiting > 0
+          ? "貼紙可以拆囉！"
+          : Number.isFinite(remaining)
+            ? `再 ${remaining} 顆`
+            : "我的星星";
+  const lit = ready.length > 0 || unopened > 0 || stickers.waiting > 0;
   const pill = (
     <Button kind={lit ? "pink" : "plain"} onPress={onOpen} label={text} style={styles.pill}>
       <GiftBox rank={0} state="ready" size={30} />

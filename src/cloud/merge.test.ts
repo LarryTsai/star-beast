@@ -104,6 +104,9 @@ describe("合併兩台裝置", () => {
     const merged = mergeGames(base, local, cloud, now);
     expect(merged.room).toEqual([{ ...ball, x: 50 }, { ...ball, toyId: "balloon" }]);
     expect(merged.settings).toMatchObject({ roomTheme: "space", soundVolume: 0.2 });
+    const card = (picture: string) => ({ picture, openedAt: now.toISOString() });
+    const both = mergeGames(base, game([], { stickers: [card("cat")] }), game([], { stickers: [card("dog")] }), now);
+    expect(both.stickers.map((s) => s.picture)).toEqual(["dog", "cat"]);
     expect(merged.settings.gifts.map((g) => g.name)).toEqual(["腳踏車", "大禮物", "超級大禮物"]);
   });
 });

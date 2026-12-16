@@ -12,6 +12,7 @@ import { powerOf } from "@game/features/creature-system/power";
 import { waitingToys } from "@game/features/room/toys";
 import { useCreature } from "@game/features/creature-system/useCreature";
 import { starsCollected } from "@game/features/star-collection/collection";
+import { stickerProgress } from "@game/features/stickers/stickers";
 import { useGame, type GameListener } from "@game/features/star-system/useGame";
 import { createGameRepository, type GameRepository, type GameSnapshot } from "@game/storage/repositories/gameRepository";
 import { EncyclopediaScreen } from "./encyclopedia/EncyclopediaScreen";
@@ -30,6 +31,8 @@ import { RoomScreen } from "./room/RoomScreen";
 import { SeasonContext, seasonArtOn } from "./season/seasonArt";
 import { TheaterScreen } from "./theater/TheaterScreen";
 import { StarPanels } from "./stars/StarPanels";
+import { StickerBook } from "./stickers/StickerBook";
+import { StickerOpening } from "./stickers/StickerOpening";
 import { Rescue } from "./ui/Rescue";
 import { COLORS } from "./ui/theme";
 import { AudioProvider, Button, Page, ParentGate, T } from "./ui/ui";
@@ -112,7 +115,7 @@ export function App() {
   );
 }
 
-type Screen = "home" | "parent" | "encyclopedia" | "stars" | "room" | "theater";
+type Screen = "home" | "parent" | "encyclopedia" | "stars" | "room" | "theater" | "stickers";
 
 function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEngine }) {
   const listener = useRef<GameListener>(null);
@@ -123,6 +126,7 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
   const form = creatureById(profile.currentCreatureId);
   const [overlay, setOverlay] = useState<HomeRequest>();
   const [view, setView] = useState<Screen>("home");
+  const [latestSticker, setLatestSticker] = useState<string>();
   const close = () => setOverlay(undefined);
   const [goHome] = useState(() => () => setView("home"));
   const still = useReducedMotion() || settings.reducedMotion;
@@ -147,6 +151,11 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
     const timer = setTimeout(welcome, 800);
     return () => clearTimeout(timer);
   }, [welcome]);
+
+  function openBook(picture?: string) {
+    setLatestSticker(picture);
+    setView("stickers");
+  }
 
   function screen() {
     switch (view) {
@@ -174,13 +183,20 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
       case "stars":
         return (
           <Page title="我的星星" onExit={goHome} maxWidth={640}>
-            <StarPanels snapshot={snapshot} onOpenToy={(toy) => setOverlay({ kind: "toy", toy })} />
+            <StarPanels
+              snapshot={snapshot}
+              onOpenToy={(toy) => setOverlay({ kind: "toy", toy })}
+              onOpenSticker={() => setOverlay({ kind: "sticker" })}
+              onStickerBook={() => openBook()}
+            />
           </Page>
         );
+      case "stickers":
+        return <StickerBook stickers={snapshot.stickers} latest={latestSticker} onExit={goHome} />;
       case "encyclopedia":
         return <EncyclopediaScreen snapshot={snapshot} onExit={goHome} />;
       default:
-        return <HomeScreen game={game} creature={creature} onOpen={setOverlay} onGo={setView} />;
+        return <HomeScreen game={game} creature={creature} onOpen={setOverlay} onGo={setView} onStickerBook={() => openBook()} />;
     }
   }
 
@@ -263,6 +279,17 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
           onClose={(opened) => {
             close();
             if (opened) setView("room");
+          }}
+        />
+      )}
+      {overlay?.kind === "sticker" && (
+        <StickerOpening
+          stickers={snapshot.stickers}
+          waiting={stickerProgress(starsCollected(snapshot.transactions), snapshot.stickers).waiting}
+          onOpen={game.openSticker}
+          onClose={(picture) => {
+            close();
+            if (picture) openBook(picture);
           }}
         />
       )}

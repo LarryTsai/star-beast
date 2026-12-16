@@ -1,12 +1,12 @@
-import { memo, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { css } from "react-native-reanimated";
-import { G, Path, Svg } from "react-native-svg";
+import { useEffect, useRef, useState } from "react";
+import { Pressable, StyleSheet } from "react-native";
+import Animated from "react-native-reanimated";
 import { TOYS, type Toy } from "@game/features/room/toys";
 import { numberInChinese } from "@game/features/star-collection/collection";
 import { pickLine } from "@game/engine/dialogue-engine/lines";
 import { motion, play, useStill } from "../motion";
 import { Ceremony } from "../ui/Ceremony";
+import { Reveal } from "../ui/Reveal";
 import { COLORS, useLayout } from "../ui/theme";
 import { Button, T, useAudio } from "../ui/ui";
 import { GiftBox } from "./GiftBox";
@@ -32,12 +32,6 @@ const SHAKE = motion(
   { 20: { rotate: -10, scale: 1.08 }, 45: { rotate: 9, scale: 1.1 }, 70: { rotate: -6 } },
   { ms: 500 },
 );
-const POP = css.keyframes({
-  "0%": { transform: [{ scale: 0.1 }, { rotate: "-30deg" }] },
-  "65%": { transform: [{ scale: 1.15 }, { rotate: "6deg" }] },
-  "100%": { transform: [{ scale: 1 }, { rotate: "0deg" }] },
-});
-const SPIN = motion({ 0: { rotate: 0 }, 100: { rotate: 360 } }, { ms: 14_000, times: "infinite", curve: "linear" });
 
 export function GiftOpening({ toy: waiting, onOpen, onClose, next, onNext }: Props) {
   const audio = useAudio();
@@ -80,20 +74,9 @@ export function GiftOpening({ toy: waiting, onOpen, onClose, next, onNext }: Pro
       {phase === "open" ? (
         <>
           <T heading live center size={1.8}>{`哇！是${toy.name}！`}</T>
-          <View style={[styles.reveal, { width: size * 1.5, height: size * 1.5 }]}>
-            <Animated.View style={[StyleSheet.absoluteFill, still ? undefined : play(SPIN)]}>
-              <Rays />
-            </Animated.View>
-            <Animated.View
-              style={
-                still
-                  ? undefined
-                  : { animationName: POP, animationDuration: 800, animationTimingFunction: "ease-out", animationFillMode: "both" }
-              }
-            >
-              <ToyFigure toyId={toy.id} size={size} />
-            </Animated.View>
-          </View>
+          <Reveal size={size}>
+            <ToyFigure toyId={toy.id} size={size} />
+          </Reveal>
           <Button kind="primary" size={1.4} onPress={() => onClose(true)} style={styles.confirm}>
             放到我家
           </Button>
@@ -125,27 +108,6 @@ export function GiftOpening({ toy: waiting, onOpen, onClose, next, onNext }: Pro
   );
 }
 
-const WEDGES = 12;
-
-/** 玩具後面慢慢旋轉的光芒 */
-const Rays = memo(function Rays() {
-  const point = (degrees: number) => {
-    const angle = (degrees * Math.PI) / 180;
-    return `${50 + 50 * Math.cos(angle)} ${50 + 50 * Math.sin(angle)}`;
-  };
-  return (
-    <Svg width="100%" height="100%" viewBox="0 0 100 100">
-      <G fill="#ffe27a" opacity={0.28}>
-        {Array.from({ length: WEDGES }, (_, i) => {
-          const start = (360 / WEDGES) * i;
-          return <Path key={i} d={`M50 50L${point(start)}A50 50 0 0 1 ${point(start + 13)}z`} />;
-        })}
-      </G>
-    </Svg>
-  );
-});
-
 const styles = StyleSheet.create({
-  reveal: { alignItems: "center", justifyContent: "center" },
   confirm: { width: "100%", maxWidth: 420, minHeight: 68, borderRadius: 22 },
 });

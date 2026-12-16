@@ -10,12 +10,14 @@ import {
   starsCollected,
   starsCollectedToday,
 } from "@game/features/star-collection/collection";
-import type { Gift, RoomItem } from "@game/shared/types/game";
+import { stickerProgress, STICKERS_FROM, stickerThing } from "@game/features/stickers/stickers";
+import type { Gift, RoomItem, Sticker } from "@game/shared/types/game";
 import type { GameSnapshot } from "@game/storage/repositories/gameRepository";
 import { Gear } from "../creature/Gear";
 import { motion, play, StillContext, useStill } from "../motion";
 import { GiftBox } from "../room/GiftBox";
 import { ToyFigure } from "../room/ToyFigure";
+import { StickerFigure } from "../stickers/StickerFigure";
 import { StarIcon } from "../ui/Scenery";
 import { COLORS, useLayout } from "../ui/theme";
 import { Button, ProgressBar, T, useAudio } from "../ui/ui";
@@ -30,10 +32,12 @@ interface Props {
   boxed?: boolean;
   /** 點等著打開的禮物盒 */
   onOpenToy(toy: Toy): void;
+  onOpenSticker(): void;
+  onStickerBook(): void;
 }
 
-/** 數星星、玩具、禮物、能力四塊；平板首頁直接顯示，手機在獨立頁 */
-export const StarPanels = memo(function StarPanels({ snapshot, boxed = false, onOpenToy }: Props) {
+/** 數星星、玩具、貼紙、禮物、能力；平板首頁直接顯示，手機在獨立頁 */
+export const StarPanels = memo(function StarPanels({ snapshot, boxed = false, onOpenToy, onOpenSticker, onStickerBook }: Props) {
   const collected = starsCollected(snapshot.transactions);
   const today = starsCollectedToday(snapshot.transactions, new Date());
   return (
@@ -44,6 +48,11 @@ export const StarPanels = memo(function StarPanels({ snapshot, boxed = false, on
       <Panel boxed={boxed}>
         <ToyShelf collected={collected} room={snapshot.room} onOpen={onOpenToy} />
       </Panel>
+      {(collected >= STICKERS_FROM || snapshot.stickers.length > 0) && (
+        <Panel boxed={boxed}>
+          <Stickers collected={collected} stickers={snapshot.stickers} onOpen={onOpenSticker} onBook={onStickerBook} />
+        </Panel>
+      )}
       <Panel boxed={boxed}>
         <Gifts collected={collected} gifts={snapshot.settings.gifts} />
       </Panel>
@@ -116,6 +125,53 @@ function ToyShelf({ collected, room, onOpen }: { collected: number; room: RoomIt
             </View>
           );
         })}
+      </View>
+    </>
+  );
+}
+
+interface StickersProps {
+  collected: number;
+  stickers: Sticker[];
+  onOpen(): void;
+  onBook(): void;
+}
+
+/** 玩具都拿完後，接著收集貼紙 */
+function Stickers({ collected, stickers, onOpen, onBook }: StickersProps) {
+  const { waiting, remaining } = stickerProgress(collected, stickers);
+  const latest = [...stickers]
+    .sort((a, b) => b.openedAt.localeCompare(a.openedAt))
+    .flatMap(({ picture }) => stickerThing(picture) ?? [])
+    .slice(0, 4);
+  return (
+    <>
+      <T heading center size={1.15}>
+        我的貼紙
+      </T>
+      <T center>
+        {remaining ? (
+          <>
+            再 <Big>{remaining}</Big> 顆，就有一包新貼紙！
+          </>
+        ) : (
+          "貼紙包都收集到了，好厲害！"
+        )}
+      </T>
+      {latest.length > 0 && (
+        <View style={styles.grid}>
+          {latest.map((thing) => (
+            <View key={thing.picture} style={styles.quarter}>
+              <StickerFigure thing={thing} size={60} />
+            </View>
+          ))}
+        </View>
+      )}
+      <View style={styles.countActions}>
+        {waiting > 0 && <Button kind="pink" onPress={onOpen}>{`拆貼紙（${waiting} 包）`}</Button>}
+        <Button kind="primary" onPress={onBook}>
+          打開貼紙簿
+        </Button>
       </View>
     </>
   );

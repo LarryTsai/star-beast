@@ -17,6 +17,7 @@ import {
 import { withDefaults, type GameData } from "../backup";
 import { insideRoom, waitingToys } from "../../features/room/toys";
 import { starsCollected } from "../../features/star-collection/collection";
+import { stickerProgress, stickerThing } from "../../features/stickers/stickers";
 import { mergeGames, same } from "../../cloud/merge";
 import type { CloudSave, LocalSave } from "../../cloud/syncPlan";
 import type { GameDb, ReadTx, WriteTx } from "../gameDb";
@@ -37,6 +38,8 @@ export interface GameRepository {
   /** 打開玩具並擺進房間；星星不夠或已打開時回傳 false */
   openToy(toyId: string): Promise<boolean>;
   moveToy(toyId: string, x: number, y: number): Promise<void>;
+  /** 拆開一張貼紙；沒有可以拆的或已經有了時回傳 false */
+  openSticker(picture: string): Promise<boolean>;
   /** 以整份資料取代現有資料，用於匯入與重設；失敗時保留原資料 */
   replaceAll(data: GameData): Promise<void>;
   /** 遊戲內容在這台被修改並存好後通知；同步寫回的不算 */
@@ -57,19 +60,30 @@ const GAME_TABLES = [
   "unlocked_creatures",
   "settings",
   "room_items",
+  "stickers",
 ] as const;
 
 async function read(tx: ReadTx): Promise<GameSnapshot> {
-  const [profile, settings, transactions, evolutions, unlocked, room] = await Promise.all([
+  const [profile, settings, transactions, evolutions, unlocked, room, stickers] = await Promise.all([
     tx.get("profiles", CHILD_ID),
     tx.get("settings", CHILD_ID),
     tx.all("star_transactions"),
     tx.all("evolution_history"),
     tx.all("unlocked_creatures"),
     tx.all("room_items"),
+    tx.all("stickers"),
   ]);
   if (!profile || !settings) throw new Error("找不到遊戲資料");
-  return { profile, stars: profile.stars, settings: withDefaults(settings), transactions, evolutions, unlocked, room };
+  return {
+    profile,
+    stars: profile.stars,
+    settings: withDefaults(settings),
+    transactions,
+    evolutions,
+    unlocked,
+    room,
+    stickers,
+  };
 }
 
 async function write(tx: WriteTx, data: GameData) {
@@ -81,13 +95,15 @@ async function write(tx: WriteTx, data: GameData) {
     ...data.evolutions.map((e) => tx.add("evolution_history", e)),
     ...data.unlocked.map((u) => tx.add("unlocked_creatures", u)),
     ...data.room.map((r) => tx.add("room_items", r)),
+    ...data.stickers.map((s) => tx.add("stickers", s)),
   ]);
 }
 
 async function readSyncState(tx: ReadTx) {
   const state = await tx.get("sync_state", CHILD_ID);
   if (!state) throw new Error("找不到同步狀態");
-  return state;
+  // 加入貼紙之前同步的內容沒有這個欄位
+  return state.last ? { ...state, last: { ...state.last, data: { ...state.last.data, stickers: state.last.data.stickers ?? [] } } } : state;
 }
 
 /** 和資料在同一個交易內標記待同步，中途關掉也不會漏 */
@@ -177,6 +193,16 @@ export function createGameRepository(
         const item = await tx.get("room_items", toyId);
         if (item) await tx.put("room_items", { ...item, ...insideRoom(x, y) });
         return { changed: item !== undefined, result: undefined };
+      }),
+    openSticker: (picture) =>
+      change(async (tx) => {
+        const { transactions, stickers } = await read(tx);
+        const ok =
+          stickerThing(picture) !== undefined &&
+          !stickers.some((s) => s.picture === picture) &&
+          stickerProgress(starsCollected(transactions), stickers).waiting > 0;
+        if (ok) await tx.add("stickers", { picture, openedAt: nextStamp().now.toISOString() });
+        return { changed: ok, result: ok };
       }),
     replaceAll: (data) =>
       change(async (tx) => {

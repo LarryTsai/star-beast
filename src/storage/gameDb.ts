@@ -5,6 +5,7 @@ import type {
   GameSettings,
   RoomItem,
   StarTransaction,
+  Sticker,
   UnlockedCreature,
 } from "../shared/types/game";
 
@@ -16,6 +17,7 @@ export interface Tables {
   evolution_history: EvolutionRecord;
   settings: GameSettings;
   room_items: RoomItem;
+  stickers: Sticker;
   sync_state: SyncState;
 }
 

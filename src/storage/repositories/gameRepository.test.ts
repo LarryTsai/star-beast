@@ -127,6 +127,34 @@ it("玩具星星夠了才能打開，只能打開一次，移動後位置會保�
   expect((await repo.load()).room).toMatchObject([{ toyId: "ball", x: 40, y: 100 }]);
 });
 
+it("玩具拿完後每五顆星星可以拆一張貼紙，不能重複", async () => {
+  expect(await repo.openSticker("cat")).toBe(false);
+  for (let i = 0; i < 42; i++) await repo.changeStars({ amount: 3, actor: "PARENT" });
+  expect(await repo.openSticker("沒有這張")).toBe(false);
+  expect(await repo.openSticker("cat")).toBe(true);
+  expect(await repo.openSticker("cat")).toBe(false);
+  expect(await repo.openSticker("dog")).toBe(false);
+  for (let i = 0; i < 2; i++) await repo.changeStars({ amount: 3, actor: "PARENT" });
+  expect(await repo.openSticker("dog")).toBe(true);
+
+  const before = await createGameRepository(await open(name)).load();
+  expect(before.stickers.map((s) => s.picture)).toEqual(["cat", "dog"]);
+  await repo.replaceAll(newGameData(new Date()));
+  expect((await repo.load()).stickers).toEqual([]);
+  await repo.replaceAll(parseBackup(toBackup(before, new Date())));
+  expect(await repo.load()).toEqual(before);
+});
+
+it("加入貼紙之前同步過的裝置，補上空的貼紙", async () => {
+  const { stickers: _, ...older } = newGameData(new Date());
+  await db.write(async (tx) => {
+    const state = (await tx.get("sync_state", "child-1"))!;
+    const last = { uid: "u", at: "", saveId: state.saveId, revision: 1, modifiedAt: "", data: older as typeof older & { stickers: [] } };
+    await tx.put("sync_state", { ...state, last });
+  });
+  expect((await repo.readForSync()).state.last?.data.stickers).toEqual([]);
+});
+
 describe("備份", () => {
   async function play() {
     await repo.updateSettings({ evolutionThresholds: { 1: 3 }, voiceVolume: 0.3, petName: "小藍" });
@@ -187,6 +215,7 @@ describe("備份", () => {
     delete file.data.settings.petName;
     delete file.data.settings.seasonsEnabled;
     delete file.data.room;
+    delete file.data.stickers;
     expect(parseBackup(JSON.stringify(file)).settings.gifts).toEqual(gifts);
   });
 
@@ -208,7 +237,7 @@ it("寫入到一半失敗時，前面寫的也不算", async () => {
 });
 });
 
-it("第 1 版資料庫升級後保留原資料，並多出房間", async () => {
+it("第 1 版資料庫升級後保留原資料，並多出房間和貼紙", async () => {
   const { openDB } = await import("idb");
   const old = await openDB("old-version", 1, {
     upgrade(target) {
@@ -219,11 +248,11 @@ it("第 1 版資料庫升級後保留原資料，並多出房間", async () => {
       target.createObjectStore("settings");
     },
   });
-  const { room, ...data } = newGameData(new Date());
+  const { room, stickers, ...data } = newGameData(new Date());
   await old.add("profiles", { ...data.profile, stars: 7 });
   await old.add("settings", data.settings, "child-1");
   old.close();
   const upgraded = createGameRepository(await openStarBeastDb("old-version"));
-  expect(await upgraded.load()).toMatchObject({ stars: 7, room });
+  expect(await upgraded.load()).toMatchObject({ stars: 7, room, stickers });
 });
 

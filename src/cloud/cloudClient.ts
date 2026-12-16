@@ -51,7 +51,8 @@ export class OutdatedError extends Error {
   override name = "OutdatedError";
 }
 
-const FORMAT_VERSION = 1;
+/** 2：加入貼紙。舊版 App 不認得貼紙，讓它先更新再同步，才不會把貼紙刪掉 */
+const FORMAT_VERSION = 2;
 /** 單一文件上限 1 MB，所以星星紀錄分頁存；每頁約 130 KB */
 const PAGE_SIZE = 500;
 

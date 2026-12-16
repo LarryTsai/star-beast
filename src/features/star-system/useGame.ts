@@ -5,6 +5,7 @@ import type { GameData } from "../../storage/backup";
 import { powerOf } from "../creature-system/power";
 import { TOYS } from "../room/toys";
 import { starsCollected } from "../star-collection/collection";
+import { stickersEarned } from "../stickers/stickers";
 import { nextMilestone, type StarOutcome, type StarRequest } from "./starRules";
 
 export interface Game {
@@ -19,6 +20,8 @@ export interface Game {
   /** 回傳是否已存好 */
   openToy(toyId: string): Promise<boolean>;
   moveToy(toyId: string, x: number, y: number): Promise<void>;
+  /** 回傳是否已存好 */
+  openSticker(picture: string): Promise<boolean>;
   /** 匯入或重設；回傳是否成功 */
   replaceAll(data: GameData): Promise<boolean>;
   /** 資料在別處更新後，重新讀取 */
@@ -31,7 +34,7 @@ export interface StarNews {
   starsToEvolve?: number;
   /** 這次加星讓累計數達到某個禮物 */
   giftReached: boolean;
-  /** 這次加星多了可以打開的玩具 */
+  /** 這次加星多了可以打開的玩具或貼紙 */
   toyReached: boolean;
   /** 這次加星讓精靈得到裝備或升級 */
   powerUp?: "gear" | "level";
@@ -82,7 +85,9 @@ export function useGame(
     listener.current?.onStarNews({
       outcome,
       giftReached: settings.gifts.some((g) => !g.givenAt && g.stars > before && g.stars <= after),
-      toyReached: TOYS.some((t) => t.stars > before && t.stars <= after),
+      toyReached:
+        TOYS.some((t) => t.stars > before && t.stars <= after) ||
+        stickersEarned(after) > stickersEarned(before),
       ...(powerUp ? { powerUp } : {}),
       ...(next && outcome.ok ? { starsToEvolve: next.threshold - outcome.stars } : {}),
     });
@@ -111,6 +116,13 @@ export function useGame(
       return saved;
     },
     moveToy: (toyId, x, y) => exclusively(() => repository.moveToy(toyId, x, y)),
+    async openSticker(picture) {
+      let saved = false;
+      await exclusively(async () => {
+        saved = await repository.openSticker(picture);
+      });
+      return saved;
+    },
     async replaceAll(data) {
       let saved = false;
       await exclusively(async () => {

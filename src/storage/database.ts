@@ -5,6 +5,7 @@ import type {
   GameSettings,
   RoomItem,
   StarTransaction,
+  Sticker,
   UnlockedCreature,
 } from "../shared/types/game";
 import type { SyncState } from "../cloud/syncPlan";
@@ -21,10 +22,11 @@ interface StarBeastSchema extends DBSchema {
   evolution_history: { key: number; value: EvolutionRecord };
   settings: { key: string; value: GameSettings };
   room_items: { key: string; value: RoomItem };
+  stickers: { key: string; value: Sticker };
   sync_state: { key: string; value: SyncState };
 }
 
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 export async function openStarBeastDb(name = "star-beast"): Promise<GameDb> {
   const db = await openDB<StarBeastSchema>(name, DB_VERSION, {
@@ -48,6 +50,7 @@ export async function openStarBeastDb(name = "star-beast"): Promise<GameDb> {
       if (oldVersion < 3) {
         await db.createObjectStore("sync_state").add({ saveId: crypto.randomUUID() }, CHILD_ID);
       }
+      if (oldVersion < 4) db.createObjectStore("stickers", { keyPath: "picture" });
     },
     blocking(_current, _blocked, event) {
       // 其他分頁要升級資料庫時讓路，重新整理後使用新版
@@ -64,6 +67,7 @@ const TABLES: readonly TableName[] = [
   "evolution_history",
   "settings",
   "room_items",
+  "stickers",
   "sync_state",
 ];
 

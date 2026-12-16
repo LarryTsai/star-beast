@@ -8,6 +8,7 @@ import type {
   Gift,
   RoomItem,
   StarTransaction,
+  Sticker,
   UnlockedCreature,
 } from "../shared/types/game";
 
@@ -19,6 +20,7 @@ export interface GameData {
   evolutions: EvolutionRecord[];
   unlocked: UnlockedCreature[];
   room: RoomItem[];
+  stickers: Sticker[];
 }
 
 export const newGameData = (now: Date): GameData => ({
@@ -28,6 +30,7 @@ export const newGameData = (now: Date): GameData => ({
   evolutions: [],
   unlocked: [{ creatureId: STARTER_CREATURE_ID, unlockedAt: now.toISOString() }],
   room: [],
+  stickers: [],
 });
 
 /** 舊版存下的設定沒有後來新增的欄位，補上預設值 */
@@ -40,8 +43,8 @@ const APP = "star-beast";
 const FORMAT_VERSION = 1;
 
 export function toBackup(source: GameData, now: Date): string {
-  const { profile, settings, transactions, evolutions, unlocked, room } = source;
-  const data: GameData = { profile, settings, transactions, evolutions, unlocked, room };
+  const { profile, settings, transactions, evolutions, unlocked, room, stickers } = source;
+  const data: GameData = { profile, settings, transactions, evolutions, unlocked, room, stickers };
   return JSON.stringify(
     { app: APP, formatVersion: FORMAT_VERSION, exportedAt: now.toISOString(), data },
     null,
@@ -73,18 +76,20 @@ export function readGameData(value: unknown): GameData {
   const transactions = asArray(data.transactions).map(readTransaction);
   const evolutions = asArray(data.evolutions).map(readEvolution);
   const unlocked = asArray(data.unlocked).map(readUnlocked);
-  // 加入房間功能之前的備份沒有這個欄位
+  // 加入房間、貼紙功能之前的備份沒有這兩個欄位
   const room = asArray(data.room ?? []).map(readRoomItem);
+  const stickers = asArray(data.stickers ?? []).map(readSticker);
   const profile = readProfile(data.profile);
 
   check(unique(transactions.map((t) => t.id)));
   check(unique(evolutions.map((e) => e.stage)));
   check(unique(unlocked.map((u) => u.creatureId)));
   check(unique(room.map((r) => r.toyId)));
+  check(unique(stickers.map((s) => s.picture)));
   check(transactions.reduce((sum, t) => sum + t.amount, 0) === profile.stars);
   check(unlocked.some((u) => u.creatureId === profile.currentCreatureId));
   const settings = readSettings(data.settings);
-  return { profile, settings, transactions, evolutions, unlocked, room };
+  return { profile, settings, transactions, evolutions, unlocked, room, stickers };
 }
 
 function check(condition: boolean): asserts condition {
@@ -173,6 +178,12 @@ function readRoomItem(value: unknown): RoomItem {
     y: asPercent(o.y),
     openedAt: asDate(o.openedAt),
   };
+}
+
+/** 單字以後可能改名或移除，所以不檢查是否還在清單裡 */
+function readSticker(value: unknown): Sticker {
+  const o = asObject(value);
+  return { picture: asText(o.picture), openedAt: asDate(o.openedAt) };
 }
 
 function asPercent(value: unknown): number {

@@ -50,6 +50,12 @@ export interface RoomItem {
   openedAt: string;
 }
 
+/** 已拆開的貼紙；picture 是單字的圖檔名 */
+export interface Sticker {
+  picture: string;
+  openedAt: string;
+}
+
 /** 家長準備的真實禮物，累計星星達標後可以領 */
 export interface Gift {
   id: string;
