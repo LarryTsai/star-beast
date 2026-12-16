@@ -8,6 +8,7 @@ import type {
   StarTransaction,
   Sticker,
   UnlockedCreature,
+  QuestDay,
 } from "../shared/types/game";
 import type { SyncState } from "../cloud/syncPlan";
 import { CHILD_ID } from "../shared/constants/defaults";
@@ -25,10 +26,11 @@ interface StarBeastSchema extends DBSchema {
   room_items: { key: string; value: RoomItem };
   stickers: { key: string; value: Sticker };
   princesses: { key: string; value: PrincessRecord };
+  quest_days: { key: string; value: QuestDay };
   sync_state: { key: string; value: SyncState };
 }
 
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 export async function openStarBeastDb(name = "star-beast"): Promise<GameDb> {
   const db = await openDB<StarBeastSchema>(name, DB_VERSION, {
@@ -54,6 +56,7 @@ export async function openStarBeastDb(name = "star-beast"): Promise<GameDb> {
       }
       if (oldVersion < 4) db.createObjectStore("stickers", { keyPath: "picture" });
       if (oldVersion < 5) db.createObjectStore("princesses", { keyPath: "princessId" });
+      if (oldVersion < 6) db.createObjectStore("quest_days", { keyPath: "day" });
     },
     blocking(_current, _blocked, event) {
       // 其他分頁要升級資料庫時讓路，重新整理後使用新版
@@ -72,6 +75,7 @@ const TABLES: readonly TableName[] = [
   "room_items",
   "stickers",
   "princesses",
+  "quest_days",
   "sync_state",
 ];
 

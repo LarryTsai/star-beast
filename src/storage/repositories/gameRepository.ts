@@ -15,9 +15,10 @@ import {
   type EvolutionChange,
 } from "../../features/evolution-system/evolutionRules";
 import { withDefaults, type GameData } from "../backup";
-import { DRESSES, dressesOf, princessProgress } from "../../features/princesses/princesses";
+import { DRESSES, princessProgress } from "../../features/princesses/princesses";
+import { dayOf, dressesOf, questStatus } from "../../features/princesses/quests";
 import { insideRoom, waitingToys } from "../../features/room/toys";
-import { starsCollected } from "../../features/star-collection/collection";
+import { starsCollected, starsCollectedToday } from "../../features/star-collection/collection";
 import { stickerProgress, stickerThing } from "../../features/stickers/stickers";
 import { mergeGames, same } from "../../cloud/merge";
 import type { CloudSave, LocalSave } from "../../cloud/syncPlan";
@@ -45,6 +46,8 @@ export interface GameRepository {
   welcomePrincess(princessId: string): Promise<boolean>;
   /** 選公主並換洋裝；還沒有這位公主或這件洋裝時回傳 false */
   dressPrincess(princessId: string, dressId: string): Promise<boolean>;
+  /** 完成公主今天的任務，得到一條緞帶；今天做過或星星還不夠時回傳 false */
+  finishQuest(princessId: string): Promise<boolean>;
   /** 以整份資料取代現有資料，用於匯入與重設；失敗時保留原資料 */
   replaceAll(data: GameData): Promise<void>;
   /** 遊戲內容在這台被修改並存好後通知；同步寫回的不算 */
@@ -67,10 +70,11 @@ const GAME_TABLES = [
   "room_items",
   "stickers",
   "princesses",
+  "quest_days",
 ] as const;
 
 async function read(tx: ReadTx): Promise<GameSnapshot> {
-  const [profile, settings, transactions, evolutions, unlocked, room, stickers, princesses] = await Promise.all([
+  const [profile, settings, transactions, evolutions, unlocked, room, stickers, princesses, questDays] = await Promise.all([
     tx.get("profiles", CHILD_ID),
     tx.get("settings", CHILD_ID),
     tx.all("star_transactions"),
@@ -79,6 +83,7 @@ async function read(tx: ReadTx): Promise<GameSnapshot> {
     tx.all("room_items"),
     tx.all("stickers"),
     tx.all("princesses"),
+    tx.all("quest_days"),
   ]);
   if (!profile || !settings) throw new Error("找不到遊戲資料");
   return {
@@ -91,6 +96,7 @@ async function read(tx: ReadTx): Promise<GameSnapshot> {
     room,
     stickers,
     princesses,
+    questDays,
   };
 }
 
@@ -105,6 +111,7 @@ async function write(tx: WriteTx, data: GameData) {
     ...data.room.map((r) => tx.add("room_items", r)),
     ...data.stickers.map((s) => tx.add("stickers", s)),
     ...data.princesses.map((p) => tx.add("princesses", p)),
+    ...data.questDays.map((q) => tx.add("quest_days", q)),
   ]);
 }
 
@@ -116,6 +123,7 @@ async function readSyncState(tx: ReadTx) {
   const data = { ...state.last.data };
   data.stickers ??= [];
   data.princesses ??= [];
+  data.questDays ??= [];
   return { ...state, last: { ...state.last, data } };
 }
 
@@ -232,10 +240,20 @@ export function createGameRepository(
       }),
     dressPrincess: (princessId, dressId) =>
       change(async (tx) => {
-        const { princesses } = await read(tx);
+        const { princesses, questDays } = await read(tx);
         const record = princesses.find((p) => p.princessId === princessId);
-        const ok = record !== undefined && dressesOf(princesses).some((d) => d.id === dressId);
+        const ok = record !== undefined && dressesOf(princesses, questDays).some((d) => d.id === dressId);
         if (ok) await tx.put("princesses", { ...record, dressId, pickedAt: nextStamp().now.toISOString() });
+        return { changed: ok, result: ok };
+      }),
+    finishQuest: (princessId) =>
+      change(async (tx) => {
+        const { princesses, questDays, transactions } = await read(tx);
+        const { now } = nextStamp();
+        const ok =
+          princesses.some((p) => p.princessId === princessId) &&
+          questStatus(questDays, starsCollectedToday(transactions, now), now).state === "ready";
+        if (ok) await tx.add("quest_days", { day: dayOf(now), princessId });
         return { changed: ok, result: ok };
       }),
     replaceAll: (data) =>

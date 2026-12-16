@@ -12,6 +12,7 @@ import type {
   StarTransaction,
   Sticker,
   UnlockedCreature,
+  QuestDay,
 } from "../shared/types/game";
 
 /** 一份完整的遊戲資料；備份、還原與重設都以此為單位 */
@@ -24,6 +25,7 @@ export interface GameData {
   room: RoomItem[];
   stickers: Sticker[];
   princesses: PrincessRecord[];
+  questDays: QuestDay[];
 }
 
 export const newGameData = (now: Date): GameData => ({
@@ -35,6 +37,7 @@ export const newGameData = (now: Date): GameData => ({
   room: [],
   stickers: [],
   princesses: [],
+  questDays: [],
 });
 
 /** 舊版存下的設定沒有後來新增的欄位，補上預設值 */
@@ -47,8 +50,18 @@ const APP = "star-beast";
 const FORMAT_VERSION = 1;
 
 export function toBackup(source: GameData, now: Date): string {
-  const { profile, settings, transactions, evolutions, unlocked, room, stickers, princesses } = source;
-  const data: GameData = { profile, settings, transactions, evolutions, unlocked, room, stickers, princesses };
+  const { profile, settings, transactions, evolutions, unlocked, room, stickers, princesses, questDays } = source;
+  const data: GameData = {
+    profile,
+    settings,
+    transactions,
+    evolutions,
+    unlocked,
+    room,
+    stickers,
+    princesses,
+    questDays,
+  };
   return JSON.stringify(
     { app: APP, formatVersion: FORMAT_VERSION, exportedAt: now.toISOString(), data },
     null,
@@ -84,6 +97,7 @@ export function readGameData(value: unknown): GameData {
   const room = asArray(data.room ?? []).map(readRoomItem);
   const stickers = asArray(data.stickers ?? []).map(readSticker);
   const princesses = asArray(data.princesses ?? []).map(readPrincess);
+  const questDays = asArray(data.questDays ?? []).map(readQuestDay);
   const profile = readProfile(data.profile);
 
   check(unique(transactions.map((t) => t.id)));
@@ -92,10 +106,11 @@ export function readGameData(value: unknown): GameData {
   check(unique(room.map((r) => r.toyId)));
   check(unique(stickers.map((s) => s.picture)));
   check(unique(princesses.map((p) => p.princessId)));
+  check(unique(questDays.map((q) => q.day)));
   check(transactions.reduce((sum, t) => sum + t.amount, 0) === profile.stars);
   check(unlocked.some((u) => u.creatureId === profile.currentCreatureId));
   const settings = readSettings(data.settings);
-  return { profile, settings, transactions, evolutions, unlocked, room, stickers, princesses };
+  return { profile, settings, transactions, evolutions, unlocked, room, stickers, princesses, questDays };
 }
 
 function check(condition: boolean): asserts condition {
@@ -200,6 +215,11 @@ function readPrincess(value: unknown): PrincessRecord {
     arrivedAt: asDate(o.arrivedAt),
     pickedAt: asDate(o.pickedAt),
   };
+}
+
+function readQuestDay(value: unknown): QuestDay {
+  const o = asObject(value);
+  return { day: asDate(o.day), princessId: asOneOf(o.princessId, PRINCESSES.map((p) => p.id)) };
 }
 
 function asPercent(value: unknown): number {

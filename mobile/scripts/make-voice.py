@@ -72,7 +72,7 @@ for line_id, text in lines.items():
     if missing_only and (out / f"{line_id}.mp3").exists():
         continue
     speed = WORD_SPEED if line_id.startswith(("word-", "find-")) else SPEED
-    voice = PRINCESS_VOICE if line_id.startswith(("princess-", "dress-")) else VOICE
+    voice = PRINCESS_VOICE if line_id.startswith(("princess-", "dress-", "quest-")) else VOICE
     samples, rate = tts.create(text, voice=voice, speed=speed, lang="en-us")
     audio = np.asarray(samples, dtype=np.float64)
     # 去掉前後空白，留 30 毫秒避免切到字

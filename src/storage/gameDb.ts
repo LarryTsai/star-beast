@@ -8,6 +8,7 @@ import type {
   StarTransaction,
   Sticker,
   UnlockedCreature,
+  QuestDay,
 } from "../shared/types/game";
 
 /** 各資料表存放的內容 */
@@ -20,6 +21,7 @@ export interface Tables {
   room_items: RoomItem;
   stickers: Sticker;
   princesses: PrincessRecord;
+  quest_days: QuestDay;
   sync_state: SyncState;
 }
 

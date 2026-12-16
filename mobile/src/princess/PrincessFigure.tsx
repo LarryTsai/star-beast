@@ -1,10 +1,11 @@
 import { memo } from "react";
-import { View, type ViewStyle } from "react-native";
+import { Image, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { Circle, Ellipse, G, Path, Text as SvgText } from "react-native-svg";
 import type { PrincessMove } from "@game/features/princesses/princesses";
 import { Shadow } from "../creature/Creature";
-import { CANVAS, Drawing, Joint } from "../creature/Part";
+import { CANVAS, Drawing, Joint, placeAt } from "../creature/Part";
 import { motion } from "../motion";
+import { ARMS, BODIES, DRAWN, HEADS, type Piece } from "./princessArt";
 
 interface Props {
   /** 寬度；高度依 240:220 計算 */
@@ -37,10 +38,10 @@ const WHOLE = {
   hug: motion({ 25: { scale: 1.1 }, 80: { scale: 1.1 } }, { ms: MOVE_MS.hug }),
 };
 const BREATH = motion({ 50: { scaleY: 1.015 } }, { ms: 3400, times: "infinite" });
-const NOD = motion({ 0: { rotate: -2 }, 50: { rotate: 3 }, 100: { rotate: -2 } }, { ms: 2600, times: "infinite" });
+const NOD = motion({ 0: { rotate: -1.5 }, 50: { rotate: 2 }, 100: { rotate: -1.5 } }, { ms: 2600, times: "infinite" });
 /** 右手的動作；左手用同樣的角度反過來 */
 const arm = (side: 1 | -1) => ({
-  wave: motion({ 20: { rotate: -120 }, 40: { rotate: -145 }, 60: { rotate: -115 }, 80: { rotate: -145 } }, { ms: MOVE_MS.wave }),
+  wave: motion({ 20: { rotate: -75 }, 40: { rotate: -110 }, 60: { rotate: -75 }, 80: { rotate: -110 } }, { ms: MOVE_MS.wave }),
   curtsy: motion({ 35: { rotate: -28 * side }, 65: { rotate: -28 * side } }, { ms: MOVE_MS.curtsy }),
   hug: motion({ 25: { rotate: -70 * side }, 80: { rotate: -70 * side } }, { ms: MOVE_MS.hug }),
   dance: motion({ 25: { rotate: -60 * side }, 75: { rotate: -20 * side } }, { ms: MOVE_MS.dance / 4, times: 4 }),
@@ -48,28 +49,39 @@ const arm = (side: 1 | -1) => ({
 });
 const RIGHT = arm(1);
 const LEFT = arm(-1);
+/** 袖口中間，手從這裡轉 */
+const ELBOW = { L: [90.8, 126.2], R: [149.7, 126.2] } satisfies Record<string, [number, number]>;
+const NECK: [number, number] = [120, 105];
 
 /** 畫面上的一位公主：身體和洋裝、兩隻手、頭。觸控由外層處理 */
 export const PrincessFigure = memo(function PrincessFigure({ width, princessId, dressId, move, run = 0, style }: Props) {
-  const look = LOOKS[princessId] ?? LOOKS["snow-white"]!;
-  const outfit = OUTFITS[dressId] ?? OUTFITS.apple!;
+  const head = HEADS[princessId];
+  const look = LOOKS[princessId];
+  const motif = DRAWN.has(dressId) ? undefined : MOTIFS[dressId];
   return (
     <View pointerEvents="none" style={[{ width, height: (width * CANVAS.height) / CANVAS.width }, style]}>
       <Shadow />
       <Joint pivot={[120, 206]} move={move && WHOLE[move]} run={run}>
         <Joint pivot={[120, 206]} move={BREATH}>
-          <Joint pivot={[120, 92]} move={NOD}>
-            <BackHair look={look} />
+          {!head && look && (
+            <Joint pivot={NECK} move={NOD}>
+              <BackHair look={look} />
+            </Joint>
+          )}
+          <Joint pivot={ELBOW.L} move={move && move !== "wave" && move !== "walk" ? LEFT[move] : undefined} run={run}>
+            <Layer piece={ARMS.L} />
           </Joint>
-          <Joint pivot={[101, 112]} move={move && move !== "wave" && move !== "walk" ? LEFT[move] : undefined} run={run}>
-            <Arm side={-1} outfit={outfit} />
+          <Joint pivot={ELBOW.R} move={move && move !== "walk" ? RIGHT[move] : undefined} run={run}>
+            <Layer piece={ARMS.R} />
           </Joint>
-          <Joint pivot={[139, 112]} move={move && move !== "walk" ? RIGHT[move] : undefined} run={run}>
-            <Arm side={1} outfit={outfit} />
-          </Joint>
-          <Body outfit={outfit} />
-          <Joint pivot={[120, 100]} move={NOD}>
-            <Head look={look} />
+          <Layer piece={BODIES[dressId] ?? BODIES.apple!} />
+          {motif && (
+            <Text allowFontScaling={false} style={[styles.motif, { fontSize: width * 0.1, lineHeight: width * 0.15 }]}>
+              {motif}
+            </Text>
+          )}
+          <Joint pivot={NECK} move={NOD}>
+            {head ? <Layer piece={head} /> : look && <Head look={look} />}
           </Joint>
         </Joint>
       </Joint>
@@ -77,27 +89,26 @@ export const PrincessFigure = memo(function PrincessFigure({ width, princessId, 
   );
 });
 
+const Layer = memo(function Layer({ piece: { source, box } }: { piece: Piece }) {
+  return <Image source={source} style={placeAt(box) as object} resizeMode="stretch" fadeDuration={0} />;
+});
+
+const styles = StyleSheet.create({
+  motif: { position: "absolute", left: 0, right: 0, top: "70%", textAlign: "center" },
+});
+
 /*
- * 以下是 Gemini 的圖還沒好時的代替圖，頭和洋裝分開畫，任意搭配。
- * 正式的圖切好後，換成圖片即可，上面的動作不用改。
+ * 以下是正式圖還沒好時的代替圖：頭用畫的，洋裝是換顏色再加圖案。
+ * 圖放進 docs 後執行 scripts/cut-princess.py 就會換掉。
  */
 
 interface Look {
   hair: string;
-  style: "short" | "bun" | "braid" | "long" | "buns";
+  style: "short" | "bun" | "long" | "buns";
   ornament: string;
 }
-interface Outfit {
-  main: string;
-  trim: string;
-  motif: string;
-  short?: boolean;
-}
-
 const LOOKS: Record<string, Look> = {
-  "snow-white": { hair: "#2d2638", style: "short", ornament: "🎀" },
   cinderella: { hair: "#a8683c", style: "bun", ornament: "👑" },
-  rapunzel: { hair: "#f2c14e", style: "braid", ornament: "🌼" },
   "sleeping-beauty": { hair: "#e79a68", style: "long", ornament: "🌹" },
   mermaid: { hair: "#4fb8a3", style: "long", ornament: "🐚" },
   thumbelina: { hair: "#c08a55", style: "short", ornament: "🌷" },
@@ -105,62 +116,45 @@ const LOOKS: Record<string, Look> = {
   star: { hair: "#b79be8", style: "buns", ornament: "⭐" },
 };
 
-const OUTFITS: Record<string, Outfit> = {
-  apple: { main: "#e2434f", trim: "#fff3dc", motif: "🍎" },
-  rose: { main: "#ff9dbd", trim: "#e0567f", motif: "🌹" },
-  rainbow: { main: "#ffd166", trim: "#7cc6f2", motif: "🌈" },
-  strawberry: { main: "#ff6f86", trim: "#63b36b", motif: "🍓" },
-  snowflake: { main: "#dff1ff", trim: "#9ccbf0", motif: "❄️" },
-  gold: { main: "#f5c542", trim: "#fff0b3", motif: "✨" },
-  lavender: { main: "#b99bea", trim: "#efe4ff", motif: "💜" },
-  butterfly: { main: "#cfa8f0", trim: "#7f6ad6", motif: "🦋" },
-  "cherry-blossom": { main: "#ffc7d9", trim: "#f58cab", motif: "🌸" },
-  ballet: { main: "#ffb3cf", trim: "#ffe3ee", motif: "🩰", short: true },
-  ocean: { main: "#3fb9c6", trim: "#c8f4f2", motif: "🐚" },
-  cupcake: { main: "#f7c6a3", trim: "#ff8fb4", motif: "🧁" },
-  sunflower: { main: "#ffd84d", trim: "#8a5a2b", motif: "🌻" },
-  forest: { main: "#69b36c", trim: "#d8f0c2", motif: "🍃" },
-  "night-sky": { main: "#34408f", trim: "#ffe27a", motif: "🌟" },
-  plum: { main: "#c92f3d", trim: "#f4c95d", motif: "🌺" },
-  candy: { main: "#8fd8ea", trim: "#ff9ac1", motif: "🍭" },
-  "star-beast": { main: "#8ec8f5", trim: "#ffffff", motif: "⭐" },
+const MOTIFS: Record<string, string> = {
+  apple: "🍎",
+  rose: "🌹",
+  rainbow: "🌈",
+  strawberry: "🍓",
+  snowflake: "❄️",
+  gold: "✨",
+  lavender: "💜",
+  butterfly: "🦋",
+  "cherry-blossom": "🌸",
+  ballet: "🩰",
+  ocean: "🐚",
+  cupcake: "🧁",
+  sunflower: "🌻",
+  forest: "🍃",
+  "night-sky": "🌟",
+  plum: "🌺",
+  candy: "🍭",
+  "star-beast": "⭐",
+  "red-cape": "🧺",
+  unicorn: "🦄",
+  peacock: "🦚",
+  "swan-lake": "🦢",
+  "desert-jewel": "👑",
+  blueberry: "🫐",
+  pajamas: "🌙",
+  raincoat: "🦆",
+  school: "🎒",
+  christmas: "🎄",
+  halloween: "🎃",
 };
 
 const SKIN = "#ffdcc4";
 
 const BackHair = memo(function BackHair({ look: { hair, style } }: { look: Look }) {
-  if (style === "short" || style === "bun" || style === "buns") return null;
+  if (style !== "long") return null;
   return (
     <Drawing box={[68, 20, 104, 140]}>
-      <Path d={style === "long" ? "M76 66C70 110 74 138 82 152H158C166 138 170 110 164 66Z" : "M80 66C76 92 80 104 90 108H150C160 104 164 92 160 66Z"} fill={hair} />
-    </Drawing>
-  );
-});
-
-const Arm = memo(function Arm({ side, outfit }: { side: 1 | -1; outfit: Outfit }) {
-  const x = 120 + side * 19;
-  return (
-    <Drawing box={[60, 96, 120, 64]}>
-      <Path d={`M${x} 114L${x + side * 18} 140`} stroke={SKIN} strokeWidth={9} strokeLinecap="round" />
-      <Circle cx={x + side * 2} cy={114} r={9} fill={outfit.main} />
-    </Drawing>
-  );
-});
-
-const Body = memo(function Body({ outfit: { main, trim, motif, short } }: { outfit: Outfit }) {
-  const hem = short ? 168 : 198;
-  return (
-    <Drawing box={[60, 90, 120, 120]}>
-      <Path d="M110 160V202M130 160V202" stroke={SKIN} strokeWidth={9} strokeLinecap="round" />
-      <Ellipse cx="108" cy="203" rx="9" ry="5" fill={trim} />
-      <Ellipse cx="132" cy="203" rx="9" ry="5" fill={trim} />
-      <Path d="M114 92H126V108H114Z" fill={SKIN} />
-      <Path d={`M103 106Q120 114 137 106L136 134Q${short ? 168 : 164} ${hem - 24} 168 ${hem}Q120 ${hem + 9} 72 ${hem}Q${short ? 72 : 76} ${hem - 24} 104 134Z`} fill={main} />
-      <Path d={`M72 ${hem}Q120 ${hem + 9} 168 ${hem}`} stroke={trim} strokeWidth={6} strokeLinecap="round" fill="none" />
-      <Path d="M104 134Q120 140 136 134" stroke={trim} strokeWidth={5} fill="none" />
-      <SvgText x={120} y={short ? 159 : 177} fontSize={short ? 18 : 24} textAnchor="middle">
-        {motif}
-      </SvgText>
+      <Path d="M76 66C70 110 74 138 82 152H158C166 138 170 110 164 66Z" fill={hair} />
     </Drawing>
   );
 });
@@ -183,14 +177,6 @@ const Head = memo(function Head({ look: { hair, style, ornament } }: { look: Loo
         <G fill={hair}>
           <Circle cx={84} cy={82} r={11} />
           <Circle cx={156} cy={82} r={11} />
-        </G>
-      )}
-      {style === "braid" && (
-        <G fill={hair}>
-          {[92, 106, 120, 134, 147].map((y, i) => (
-            <Ellipse key={y} cx={153 - i * 2} cy={y} rx={10 - i} ry={9} />
-          ))}
-          <Circle cx={145} cy={154} r={4} fill="#ff8fb4" />
         </G>
       )}
       <G fill="#33285a">

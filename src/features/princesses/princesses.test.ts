@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import english from "../../../docs/voice-en/lines-en.json";
 import type { PrincessRecord } from "../../shared/types/game";
 import {
-  companionOf, DRESSES, dressesOf, dressLine, helloLine, PRINCESS_CHAT, PRINCESSES, princessProgress,
+  companionOf, DRESSES, dressLine, helloLine, PRINCESS_CHAT, PRINCESSES, princessProgress,
 } from "./princesses";
+import { dressesOf, QUEST_DRESS, QUEST_RIBBON, QUEST_STEPS, questOf, questQuestions, QUESTS, questStatus, sewing } from "./quests";
 
 const today = new Date(2026, 11, 16, 9);
 const yesterday = new Date(2026, 11, 15, 9);
@@ -31,13 +32,39 @@ describe("公主", () => {
 
   it("每位公主都帶洋裝來，最後選的公主跟在身邊", () => {
     expect(PRINCESSES.every((p) => DRESSES.some((d) => d.from === p.id))).toBe(true);
-    expect(dressesOf([came("cinderella", today)]).map((d) => d.id)).toEqual(["snowflake", "gold"]);
+    expect(dressesOf([came("cinderella", today)], []).map((d) => d.id)).toEqual(["snowflake", "gold"]);
     expect(companionOf([])).toBeUndefined();
     expect(companionOf([came("snow-white", yesterday, today), came("cinderella", yesterday)])?.princessId).toBe("snow-white");
   });
 
+  it("每位公主都有任務，題目不重複", () => {
+    for (const { id } of PRINCESSES) {
+      const questions = questQuestions(questOf(id)!, () => true);
+      expect(new Set(questions.map((q) => q.target.picture)).size).toBe(QUEST_STEPS);
+      expect(questions.every((q) => q.choices.length === 3)).toBe(true);
+    }
+  });
+
+  it("今天先收集三顆星星才有任務，一天一次，隔天再來", () => {
+    expect(questStatus([], 1, today)).toEqual({ state: "stars", remaining: 2 });
+    expect(questStatus([], 3, today)).toEqual({ state: "ready" });
+    const days = [{ day: "2026-12-16", princessId: "star" }];
+    expect(questStatus(days, 9, today)).toEqual({ state: "done" });
+    expect(questStatus(days, 9, new Date(2026, 11, 17, 0, 1))).toEqual({ state: "ready" });
+  });
+
+  it("緞帶存夠才做好一件洋裝，越後面需要越多", () => {
+    const done = (count: number) => Array.from({ length: count }, (_, i) => ({ day: `day-${i}`, princessId: "star" }));
+    expect(sewing([])).toMatchObject({ made: [], next: { dress: { id: "red-cape" }, ribbons: 0, needed: 3 } });
+    expect(sewing(done(2)).made).toEqual([]);
+    expect(dressesOf([], done(3)).map((d) => d.id)).toEqual(["red-cape"]);
+    expect(sewing(done(11))).toMatchObject({ next: { ribbons: 2, needed: 4 } });
+    expect(sewing(done(53)).next).toMatchObject({ dress: { id: "halloween" }, ribbons: 5, needed: 6 });
+    expect(sewing(done(54)).next).toBeUndefined();
+  });
+
   it("畫面上的英文和錄音稿一樣", () => {
-    const lines = [...PRINCESSES.map(helloLine), ...DRESSES.map(dressLine), ...PRINCESS_CHAT.map((c) => c.line)];
+    const lines = [...PRINCESSES.map(helloLine), ...DRESSES.map(dressLine), ...PRINCESS_CHAT.map((c) => c.line), ...QUESTS.map((q) => q.ask), QUEST_DRESS, QUEST_RIBBON];
     const script = english as Record<string, string>;
     for (const { id, text } of lines) expect(script[id]).toBe(text.split("\n")[0]);
   });

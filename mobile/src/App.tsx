@@ -28,6 +28,7 @@ import { note, startDiary } from "./platform/diary";
 import { openDb } from "./platform/openDb";
 import { ClosetScreen } from "./princess/ClosetScreen";
 import { PrincessArrival } from "./princess/PrincessArrival";
+import { QuestScreen } from "./princess/QuestScreen";
 import { GiftOpening } from "./room/GiftOpening";
 import { RoomScreen } from "./room/RoomScreen";
 import { SeasonContext, seasonArtOn } from "./season/seasonArt";
@@ -117,7 +118,7 @@ export function App() {
   );
 }
 
-type Screen = "home" | "parent" | "encyclopedia" | "stars" | "room" | "theater" | "stickers" | "closet";
+type Screen = "home" | "parent" | "encyclopedia" | "stars" | "room" | "theater" | "stickers" | "closet" | "quest";
 
 function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEngine }) {
   const listener = useRef<GameListener>(null);
@@ -184,7 +185,9 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
           />
         );
       case "closet":
-        return <ClosetScreen game={game} onExit={goHome} />;
+        return <ClosetScreen game={game} onExit={goHome} onQuest={() => setView("quest")} />;
+      case "quest":
+        return <QuestScreen game={game} onExit={goHome} onCloset={() => setView("closet")} />;
       case "stars":
         return (
           <Page title="我的星星" onExit={goHome} maxWidth={640}>

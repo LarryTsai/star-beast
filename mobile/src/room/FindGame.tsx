@@ -1,22 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { actionSpec, type ActionId } from "@game/features/creature-system/actions";
 import type { GearId } from "@game/features/creature-system/power";
 import { makeGame, type Question } from "@game/features/vocabulary/findGame";
 import { TOPICS, topicThings, type Topic } from "@game/features/vocabulary/topics";
-import type { Thing } from "@game/features/vocabulary/vocabulary";
-import { pickLine, type Line } from "@game/engine/dialogue-engine/lines";
+import { pickLine } from "@game/engine/dialogue-engine/lines";
 import type { Creature as Form } from "@game/shared/types/game";
 import { Creature } from "../creature/Creature";
 import { COLORS } from "../ui/theme";
 import { Button, T, useAudio } from "../ui/ui";
 import { RoomBackdrop, type Scenery } from "./RoomBackdrop";
-import { canShow, WordPicture } from "./WordPicture";
-
-/** 等「再找找看」說完，再問一次 */
-const ASK_AGAIN_MS = 2200;
-/** 等單字和短句說完，再出下一題 */
-const NEXT_MS = 4000;
+import { useQuestions } from "./useQuestions";
+import { canShow } from "./WordPicture";
 
 /** 出過的題目先不再出；每個分類分開記，關掉 App 才重新開始 */
 const played = new Map<string, Set<string>>();
@@ -105,66 +100,25 @@ interface RoundProps extends Props {
 
 function Round({ place, me, worn, topic, onChange, onExit, frame }: RoundProps) {
   const audio = useAudio();
-  const [game, setGame] = useState(() => newGame(topic));
-  const [index, setIndex] = useState(0);
-  const [wrong, setWrong] = useState<string[]>([]);
-  const [found, setFound] = useState(false);
-  const [line, setLine] = useState<Line>();
   const [act, setAct] = useState<{ action?: ActionId; run: number }>({ run: 0 });
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const question = game[index];
-
-  function say(next: Line) {
-    setLine(next);
-    audio.speak(next, true);
-  }
+  const { question, index, total, finished, found, line, say, askAgain, restart, cards } = useQuestions(
+    () => newGame(topic),
+    { onRight: () => setAct(({ run }) => ({ action: "celebrate", run: run + 1 })) },
+  );
 
   useEffect(() => {
-    if (question) {
-      say(question.target.question);
-    } else {
-      say(pickLine("findDone"));
-      setAct(({ run }) => ({ action: "dance", run: run + 1 }));
-    }
-    // 換題或離開時，取消還沒說的話
-    return () => {
-      clearTimeout(timer.current);
-      audio.hush();
-    };
-  }, [question, audio]);
+    if (!finished) return;
+    say(pickLine("findDone"));
+    setAct(({ run }) => ({ action: "dance", run: run + 1 }));
+    return () => audio.hush();
+  }, [finished, audio]);
 
   useEffect(() => {
     if (!act.action) return;
     const rest = setTimeout(() => setAct(({ run }) => ({ run })), actionSpec(act.action).durationMs ?? 0);
     return () => clearTimeout(rest);
   }, [act]);
-
-  function choose(thing: Thing, { target }: Question) {
-    if (found || wrong.includes(thing.picture)) return;
-    clearTimeout(timer.current);
-    if (thing !== target) {
-      audio.play("tap");
-      setWrong((before) => [...before, thing.picture]);
-      say(pickLine("findAgain", line?.id));
-      timer.current = setTimeout(() => say(target.question), ASK_AGAIN_MS);
-      return;
-    }
-    audio.play("addStar");
-    setFound(true);
-    setAct(({ run }) => ({ action: "celebrate", run: run + 1 }));
-    say(target.answer);
-    timer.current = setTimeout(() => {
-      setFound(false);
-      setWrong([]);
-      setIndex(index + 1);
-    }, NEXT_MS);
-  }
-
-  function playAgain() {
-    setGame(newGame(topic));
-    setIndex(0);
-  }
 
   const card = Math.min((size.width - 48) / 3, size.height * 0.34, 190);
   // 橫放手機時高度不夠，精靈縮到卡片下面剩的空間
@@ -185,33 +139,7 @@ function Round({ place, me, worn, topic, onChange, onExit, frame }: RoundProps) 
               {line?.text ?? ""}
             </T>
           </View>
-          {question && (
-            <View style={styles.cards}>
-              {question.choices.map((thing) => {
-                const right = found && thing === question.target;
-                const out = wrong.includes(thing.picture) || (found && !right);
-                return (
-                  <Pressable
-                    key={`${index}-${thing.picture}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={thing.name}
-                    accessibilityState={{ disabled: out || found, selected: right }}
-                    disabled={out || found}
-                    onPress={() => choose(thing, question)}
-                    style={({ pressed }) => [
-                      styles.card,
-                      { width: card, height: card },
-                      right && styles.right,
-                      out && styles.out,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <WordPicture thing={thing} size={card * 0.76} />
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
+          {cards(card)}
         </>
       )}
     </View>
@@ -220,7 +148,7 @@ function Round({ place, me, worn, topic, onChange, onExit, frame }: RoundProps) 
     <>
       <T center color={COLORS.muted}>
         {`${topic?.name ?? "隨便玩"}　`}
-        {question ? `第 ${index + 1} 題，共 ${game.length} 題` : `${game.length} 題都完成了！`}
+        {question ? `第 ${index + 1} 題，共 ${total} 題` : `${total} 題都完成了！`}
       </T>
       <View style={styles.buttons}>
         {question ? (
@@ -229,15 +157,12 @@ function Round({ place, me, worn, topic, onChange, onExit, frame }: RoundProps) 
             silent
             disabled={found}
             style={styles.grow}
-            onPress={() => {
-              clearTimeout(timer.current);
-              say(question.target.question);
-            }}
+            onPress={askAgain}
           >
             再聽一次
           </Button>
         ) : (
-          <Button kind="primary" style={styles.grow} onPress={playAgain}>
+          <Button kind="primary" style={styles.grow} onPress={() => restart(newGame(topic))}>
             再玩一次
           </Button>
         )}
@@ -260,10 +185,6 @@ const styles = StyleSheet.create({
   all: { borderColor: COLORS.star, backgroundColor: "#fff0b3" },
   creature: { position: "absolute", left: "50%", bottom: "3%" },
   bubble: { alignSelf: "center", marginTop: 12, marginHorizontal: 12, maxWidth: "90%", paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18, backgroundColor: "#fff" },
-  cards: { flexDirection: "row", justifyContent: "center", gap: 12, marginTop: 14 },
-  card: { alignItems: "center", justifyContent: "center", borderRadius: 24, borderWidth: 4, borderColor: "#fff", backgroundColor: "#fffdf4" },
-  right: { borderColor: COLORS.star, transform: [{ scale: 1.06 }] },
-  out: { opacity: 0.35 },
   pressed: { transform: [{ scale: 0.95 }] },
   buttons: { flexDirection: "row", gap: 8 },
   grow: { flexGrow: 1 },

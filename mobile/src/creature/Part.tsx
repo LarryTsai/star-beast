@@ -7,7 +7,7 @@ import { play, useStill, type Motion } from "../motion";
 /** 角色畫布大小；所有部位的座標都以它為準 */
 export const CANVAS = { width: 240, height: 220 };
 
-type Box = [x: number, y: number, width: number, height: number];
+export type Box = [x: number, y: number, width: number, height: number];
 
 const percentX = (value: number) => `${(value / CANVAS.width) * 100}%` as const;
 const percentY = (value: number) => `${(value / CANVAS.height) * 100}%` as const;

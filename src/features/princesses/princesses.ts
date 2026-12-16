@@ -14,20 +14,20 @@ export interface Dress {
   id: string;
   name: string;
   en: string;
-  /** 跟著哪位公主一起來 */
-  from: string;
+  /** 跟著哪位公主一起來；沒有的要用任務得到的緞帶做，順序就是製作的順序 */
+  from?: string;
 }
 
-/** 由早到晚；語音檔名是 princess-hello-編號，加了新公主要重跑 make-voice.py */
+/** 由早到晚，間隔越來越長；語音檔名是 princess-hello-編號，加了新公主要重跑 make-voice.py */
 export const PRINCESSES: readonly Princess[] = [
   { id: "snow-white", name: "白雪公主", en: "Snow White", stars: 0 },
   { id: "cinderella", name: "灰姑娘", en: "Cinderella", stars: 25 },
-  { id: "rapunzel", name: "萵苣姑娘", en: "Rapunzel", stars: 50 },
-  { id: "sleeping-beauty", name: "睡美人", en: "Sleeping Beauty", stars: 75 },
-  { id: "mermaid", name: "小美人魚", en: "the Little Mermaid", stars: 100 },
-  { id: "thumbelina", name: "拇指姑娘", en: "Thumbelina", stars: 125 },
-  { id: "kaguya", name: "輝夜姬", en: "Princess Kaguya", stars: 150 },
-  { id: "star", name: "星星公主", en: "the Star Princess", stars: 175 },
+  { id: "rapunzel", name: "萵苣姑娘", en: "Rapunzel", stars: 60 },
+  { id: "sleeping-beauty", name: "睡美人", en: "Sleeping Beauty", stars: 100 },
+  { id: "mermaid", name: "小美人魚", en: "the Little Mermaid", stars: 150 },
+  { id: "thumbelina", name: "拇指姑娘", en: "Thumbelina", stars: 210 },
+  { id: "kaguya", name: "輝夜姬", en: "Princess Kaguya", stars: 280 },
+  { id: "star", name: "星星公主", en: "the Star Princess", stars: 360 },
 ];
 
 /** 每件洋裝所有公主都能穿；語音檔名是 dress-編號 */
@@ -50,13 +50,21 @@ export const DRESSES: readonly Dress[] = [
   { id: "plum", name: "梅花", en: "plum blossom", from: "kaguya" },
   { id: "candy", name: "糖果", en: "candy", from: "star" },
   { id: "star-beast", name: "星獸", en: "Star Beast", from: "star" },
+  { id: "red-cape", name: "紅斗篷", en: "red cape" },
+  { id: "ice-crystal", name: "冰晶", en: "ice crystal" },
+  { id: "unicorn", name: "獨角獸", en: "unicorn" },
+  { id: "peacock", name: "孔雀", en: "peacock" },
+  { id: "swan-lake", name: "天鵝", en: "swan" },
+  { id: "desert-jewel", name: "寶石", en: "jewel" },
+  { id: "blueberry", name: "藍莓", en: "blueberry" },
+  { id: "pajamas", name: "睡覺", en: "bedtime" },
+  { id: "raincoat", name: "下雨天", en: "rainy day" },
+  { id: "school", name: "上學", en: "school" },
+  { id: "christmas", name: "聖誕", en: "Christmas" },
+  { id: "halloween", name: "萬聖節", en: "Halloween" },
 ];
 
 export const princessById = (id: string): Princess | undefined => PRINCESSES.find((p) => p.id === id);
-
-/** 已經來的公主帶來的洋裝 */
-export const dressesOf = (records: readonly PrincessRecord[]): Dress[] =>
-  DRESSES.filter((dress) => records.some((r) => r.princessId === dress.from));
 
 /** 跟在小星獸身邊的公主：最後一次選的那位 */
 export const companionOf = (records: readonly PrincessRecord[]): PrincessRecord | undefined =>

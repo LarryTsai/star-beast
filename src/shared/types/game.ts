@@ -65,6 +65,13 @@ export interface PrincessRecord {
   pickedAt: string;
 }
 
+/** 哪一天完成了公主的任務；每次得到一條緞帶，洋裝由緞帶的數量決定 */
+export interface QuestDay {
+  /** 當地日期，例如 2026-12-16；兩台裝置同一天都完成也只算一次 */
+  day: string;
+  princessId: string;
+}
+
 /** 家長準備的真實禮物，累計星星達標後可以領 */
 export interface Gift {
   id: string;

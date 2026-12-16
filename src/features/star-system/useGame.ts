@@ -26,6 +26,8 @@ export interface Game {
   welcomePrincess(princessId: string): Promise<boolean>;
   /** 回傳是否已存好 */
   dressPrincess(princessId: string, dressId: string): Promise<boolean>;
+  /** 回傳是否已存好 */
+  finishQuest(princessId: string): Promise<boolean>;
   /** 匯入或重設；回傳是否成功 */
   replaceAll(data: GameData): Promise<boolean>;
   /** 資料在別處更新後，重新讀取 */
@@ -120,6 +122,7 @@ export function useGame(
     openSticker: (picture) => saving(() => repository.openSticker(picture)),
     welcomePrincess: (princessId) => saving(() => repository.welcomePrincess(princessId)),
     dressPrincess: (princessId, dressId) => saving(() => repository.dressPrincess(princessId, dressId)),
+    finishQuest: (princessId) => saving(() => repository.finishQuest(princessId)),
     replaceAll: (data) =>
       saving(async () => {
         await repository.replaceAll(data);
