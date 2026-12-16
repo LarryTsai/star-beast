@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { css, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
@@ -13,6 +13,8 @@ interface Props {
   /** 省略時只擺著看，不能互動 */
   onTap?(toy: Toy): void;
   onMove?(toyId: string, x: number, y: number): Promise<void>;
+  /** 和玩具站在同一層的精靈；zIndex 用腳底的高度百分比，前後才會正確 */
+  children?: ReactNode;
 }
 
 const bounce = (y: string, scaleX: number, scaleY: number, rotate: number) => ({
@@ -32,7 +34,7 @@ const BOUNCE = [bounceFrames(), bounceFrames()];
 /** 飄在空中的玩具，腳下不畫影子 */
 const FLOATING = new Set(["balloon"]);
 
-export function ToyLayer({ items, onTap, onMove }: Props) {
+export function ToyLayer({ items, onTap, onMove, children }: Props) {
   const [room, setRoom] = useState({ width: 0, height: 0 });
   return (
     <View
@@ -49,11 +51,12 @@ export function ToyLayer({ items, onTap, onMove }: Props) {
             )
           );
         })}
+      {children}
     </View>
   );
 }
 
-interface PlacedProps extends Omit<Props, "items"> {
+interface PlacedProps extends Omit<Props, "items" | "children"> {
   toy: Toy;
   item: RoomItem;
   room: { width: number; height: number };

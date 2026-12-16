@@ -121,6 +121,8 @@ function Bubble({ line, side }: { line?: Line; side?: "flex-start" | "flex-end" 
 
 /** 點不同玩具，精靈會有不同反應 */
 const LINE_MS = 3500;
+/** 站在最前面時，腳底在房間高度的百分之幾 */
+const FEET = 95;
 const REACTIONS: ActionId[] = ["celebrate", "dance", "smallHop", "hug", "tumble"];
 
 interface RoomProps extends Omit<Props, "onExit"> {
@@ -180,19 +182,28 @@ function MyRoom({ game, me, worn, places, nextWord, onFind }: RoomProps) {
               perform("walk");
             }}
           />
-          {width > 0 && (
-            <Animated.View pointerEvents="box-none" style={[styles.creature, { width, marginLeft: -width / 2 }, walk.style]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`摸摸${petNameOf(game.snapshot)}`}
-                pressRetentionOffset={200}
-                onPress={() => react("bodyTickle", pickLine("tickle", line?.id))}
+          <ToyLayer items={room} onTap={play} onMove={game.moveToy}>
+            {width > 0 && (
+              <Animated.View
+                pointerEvents="box-none"
+                style={[
+                  styles.creature,
+                  { width, marginLeft: -width / 2, zIndex: Math.round(FEET + (walk.y / size.height) * 100) },
+                  walk.style,
+                ]}
               >
                 <Creature width={width} attribute={magic.look} action={behavior.action} run={behavior.run} worn={worn} />
-              </Pressable>
-            </Animated.View>
-          )}
-          <ToyLayer items={room} onTap={play} onMove={game.moveToy} />
+                {/* 只有身體可以摸，兩旁空白的地方留給後面的玩具 */}
+                <Pressable
+                  style={styles.body}
+                  accessibilityRole="button"
+                  accessibilityLabel={`摸摸${petNameOf(game.snapshot)}`}
+                  pressRetentionOffset={200}
+                  onPress={() => react("bodyTickle", pickLine("tickle", line?.id))}
+                />
+              </Animated.View>
+            )}
+          </ToyLayer>
           <MagicShow showing={magic.showing} />
           <Bubble line={line} />
           {choosing && (
@@ -360,7 +371,8 @@ const styles = StyleSheet.create({
   controlsWide: { flex: 1, justifyContent: "space-between" },
   choices: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 },
   place: { flexGrow: 1, paddingHorizontal: 8 },
-  creature: { position: "absolute", left: "50%", bottom: "5%" },
+  creature: { position: "absolute", left: "50%", bottom: `${100 - FEET}%` },
+  body: { position: "absolute", left: "24%", right: "24%", top: 0, bottom: 0 },
   trayHigh: { bottom: -96 },
   pair: { position: "absolute", left: 0, right: 0, bottom: "5%", alignItems: "center" },
   bubble: { marginTop: 12, marginHorizontal: 12, maxWidth: "90%", paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18, backgroundColor: "#fff" },

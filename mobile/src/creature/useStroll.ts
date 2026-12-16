@@ -53,6 +53,7 @@ export function useStroll({ action, run }: Pick<Behavior, "action" | "run">, { r
   const { x, y, scale } = place(spot);
   return {
     x,
+    y,
     style: {
       transformOrigin: "50% 100%",
       transform: [{ translateX: x }, { translateY: y }, { scale }],
