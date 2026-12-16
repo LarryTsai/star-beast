@@ -16,8 +16,8 @@ const during = (action: ActionId, poses: Record<number, Pose>, times = 1, curve?
 
 const hop = { 40: { y: -20, scaleX: 0.97, scaleY: 1.04 }, 85: { scaleX: 1.05, scaleY: 0.94 } };
 
-/** 整隻精靈的動作，兩種角色圖共用 */
-const WHOLE: Partial<Record<ActionId, Motion>> = {
+/** 整隻精靈的動作，節日客人也共用 */
+export const WHOLE_MOVES: Partial<Record<ActionId, Motion>> = {
   // 舞台負責左右移動；這裡只做每一步的小彈跳，左右輕輕晃
   walk: during("walk", { 0: { rotate: -2 }, 50: { y: -9, rotate: 2, scaleY: 1.02 }, 100: { rotate: -2 } }, 6),
   stretch: during("stretch", {
@@ -188,41 +188,15 @@ const LAYERED: Partial<Record<ActionId, Moves>> = {
   tailSurprise: { tail: during("tailSurprise", { 25: { rotate: -10 }, 60: { rotate: 5 } }, 3) },
 };
 
-const overhead = (action: ActionId, times = 1) =>
-  bothArms((up) =>
-    during(action, { 40: { rotate: up * 180, y: -4 }, 70: { rotate: up * 180, y: -4 } }, times),
-  );
-
-/** 暫代圖角色：手臂是獨立的橢圓，可以完全舉高 */
-const PLACEHOLDER: Partial<Record<ActionId, Moves>> = {
-  stretch: overhead("stretch"),
-  yawn: { armRight: overhead("yawn").armRight! },
-  dance: overhead("dance", 8),
-  celebrate: overhead("celebrate", 3),
-  hug: bothArms((up) => during("hug", { 25: { rotate: up * -75 }, 80: { rotate: up * -75 } })),
-  // head 在暫代圖是臉
-  lookAround: {
-    head: during("lookAround", { 15: { x: -16 }, 40: { x: -16 }, 60: { x: 16 }, 85: { x: 16 } }),
-  },
-  watchStar: { head: during("watchStar", { 12: { x: -14, y: -8 }, 88: { x: 14, y: -8 } }, 1, "linear") },
-  headPat: {
-    earLeft: during("headPat", { 20: { scaleY: 0.75 }, 80: { scaleY: 0.75 } }),
-    earRight: during("headPat", { 20: { scaleY: 0.75 }, 80: { scaleY: 0.75 } }),
-  },
-  chaseTail: { tail: wag(-14, 250) },
-  tailSurprise: { tail: wag(-14, 200) },
-};
-
 const combine = (parts: Partial<Record<ActionId, Moves>>) =>
   Object.fromEntries(
     (Object.keys(ACTIONS) as ActionId[]).map((id) => [
       id,
-      { ...parts[id], whole: WHOLE[id], prop: PROPS[id] },
+      { ...parts[id], whole: WHOLE_MOVES[id], prop: PROPS[id] },
     ]),
   ) as Record<ActionId, Moves>;
 
 export const LAYERED_MOVES = combine(LAYERED);
-export const PLACEHOLDER_MOVES = combine(PLACEHOLDER);
 
 const endless = { times: "infinite", alternate: true } as const;
 
@@ -245,9 +219,6 @@ export const SWAY = {
     { 0: { opacity: 0 }, 95.9: { opacity: 0 }, 96: {}, 99: {}, 99.1: { opacity: 0 }, 100: { opacity: 0 } },
     { ms: 4100, times: "infinite", curve: "linear" },
   ),
-  torso: motion({ 50: { scaleX: 1.02, scaleY: 0.97 } }, { ms: 3000, times: "infinite" }),
-  wagTail: motion({ 50: { rotate: -14 } }, { ms: 2400, times: "infinite" }),
-  eyes: motion({ 94: {}, 97: { scaleY: 0.1 } }, { ms: 4500, times: "infinite" }),
   aura: motion({ 0: { scale: 0.94, opacity: 0.7 }, 100: { scale: 1.04 } }, { ms: 2400, ...endless }),
   guardians: motion({ 0: { rotate: 0 }, 100: { rotate: 360 } }, { ms: 14_000, times: "infinite", curve: "linear" }),
   wingLeft: motion({ 0: { rotate: -4 }, 100: { rotate: 7 } }, { ms: 1800, ...endless }),

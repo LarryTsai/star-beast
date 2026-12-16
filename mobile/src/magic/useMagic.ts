@@ -4,7 +4,7 @@ import type { CreatureAttribute } from "@game/shared/types/game";
 
 const SHOW_MS = 4500;
 const DISGUISE_MS = 8000;
-const LOOKS: (CreatureAttribute | undefined)[] = [undefined, "LIGHTNING", "STAR"];
+const LOOKS: (CreatureAttribute | undefined)[] = [undefined, "LIGHTNING", "STAR", "FOREST", "WATER"];
 
 export interface MagicShowing {
   spell: Spell;

@@ -10,7 +10,6 @@ import { artFor } from "./creatureArt";
 import { LayeredCreature } from "./LayeredCreature";
 import { LAYERED_MOVES } from "./moves";
 import { CANVAS, Drawing, Joint } from "./Part";
-import { PlaceholderCreature } from "./PlaceholderCreature";
 
 interface Props {
   /** 寬度；高度依 240:220 計算 */
@@ -27,6 +26,13 @@ interface Props {
 
 const NOTHING: readonly GearId[] = [];
 
+/** 腳下的影子 */
+export const Shadow = () => (
+  <Drawing box={[60, 196, 120, 20]}>
+    <Ellipse cx="120" cy="206" rx="56" ry="8" fill="#1c1f4d" opacity={0.5} />
+  </Drawing>
+);
+
 /** 畫面上的一隻精靈：角色本體、裝備與動作道具。觸控由外層處理 */
 export const Creature = memo(function Creature({
   width,
@@ -38,7 +44,6 @@ export const Creature = memo(function Creature({
   style,
 }: Props) {
   const gear = <Gear worn={worn} />;
-  const art = artFor(attribute);
   const season = useSeason();
   // 節日配件照三隻星獸的頭型畫的，來玩的朋友頭型不同，不戴
   const outfit = attribute === "FOREST" || attribute === "WATER" ? undefined : season?.outfit;
@@ -47,36 +52,17 @@ export const Creature = memo(function Creature({
       pointerEvents="none"
       style={[{ width, height: (width * CANVAS.height) / CANVAS.width }, style]}
     >
-      <Drawing box={[60, 196, 120, 20]}>
-        <Ellipse
-          cx="120"
-          cy="206"
-          rx="56"
-          ry="8"
-          fill="#1c1f4d"
-          opacity={0.5}
-        />
-      </Drawing>
-      {art ? (
-        // 換型態時換一份元件，圖片載入狀態從頭算
-        <LayeredCreature
-          key={attribute ?? "starter"}
-          art={art}
-          outfit={outfit}
-          action={action}
-          run={run}
-          repeat={repeat}
-          gear={gear}
-        />
-      ) : (
-        <PlaceholderCreature
-          attribute={attribute!}
-          action={action}
-          run={run}
-          repeat={repeat}
-          gear={gear}
-        />
-      )}
+      <Shadow />
+      {/* 換型態時換一份元件，圖片載入狀態從頭算 */}
+      <LayeredCreature
+        key={attribute ?? "starter"}
+        art={artFor(attribute)}
+        outfit={outfit}
+        action={action}
+        run={run}
+        repeat={repeat}
+        gear={gear}
+      />
       {action && <ActionProp action={action} run={run} />}
     </View>
   );

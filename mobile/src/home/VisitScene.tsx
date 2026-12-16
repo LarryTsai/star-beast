@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { css } from "react-native-reanimated";
 import type { ActionId } from "@game/features/creature-system/actions";
@@ -7,6 +7,8 @@ import { TRAVEL_MS, type VisitEvent } from "@game/features/social-system/visits"
 import type { CreatureAttribute } from "@game/shared/types/game";
 import { Creature } from "../creature/Creature";
 import { useStill } from "../motion";
+import { SeasonGuest } from "../season/SeasonGuest";
+import { useSeason } from "../season/seasonArt";
 import { COLORS } from "../ui/theme";
 import { useAudio } from "../ui/ui";
 
@@ -59,10 +61,17 @@ const GIVE = css.keyframes({
   "100%": give(-80, 10, 0.2, 360, 0),
 });
 
+/** 節日期間，來串門子的有多少機會是節日客人 */
+const SEASON_GUEST_CHANCE = 0.6;
+
 export function VisitScene({ width, event, host, guest, stay }: Props) {
   // 有精靈來家裡玩時換成串門子的音樂；去朋友家時由朋友家的場景決定
   const audio = useAudio();
   useEffect(() => (stay ? undefined : audio.music("visit")), [audio, stay]);
+  const season = useSeason();
+  // 每次串門子都是新的一份元件，所以整段過程都是同一位客人
+  const [special] = useState(() => !stay && Math.random() < SEASON_GUEST_CHANCE);
+  const seasonGuest = special ? season?.guest : undefined;
   const calm = useStill();
   const half = width / 2;
   const travel = stay ? 0 : TRAVEL_MS;
@@ -78,7 +87,13 @@ export function VisitScene({ width, event, host, guest, stay }: Props) {
   return (
     <View style={[styles.pair, { width }]} pointerEvents="none">
       <Animated.View style={[styles.host, walk(MAKE_ROOM)]}>{actor(host, event?.hostAction)}</Animated.View>
-      <Animated.View style={walk(COME_AND_GO)}>{actor(guest, event?.visitorAction)}</Animated.View>
+      <Animated.View style={walk(COME_AND_GO)}>
+        {seasonGuest ? (
+          <SeasonGuest width={half} art={seasonGuest} action={event?.visitorAction} repeat={{ delayMs: travel }} />
+        ) : (
+          actor(guest, event?.visitorAction)
+        )}
+      </Animated.View>
       {moving && event.prop === "ball" && (
         <Animated.View
           style={[

@@ -1,8 +1,10 @@
 import type { ImageSourcePropType } from "react-native";
 import type { CreatureAttribute } from "@game/shared/types/game";
+import forestRig from "../../../public/creatures/forest/rig.json";
 import lightningRig from "../../../public/creatures/lightning/rig.json";
 import starlightRig from "../../../public/creatures/starlight/rig.json";
 import starterRig from "../../../public/creatures/starter/rig.json";
+import waterRig from "../../../public/creatures/water/rig.json";
 
 /** 每個型態共用的 15 層 */
 export type BaseLayer =
@@ -99,10 +101,53 @@ const STARLIGHT: CreatureArt = {
   },
 };
 
-const BY_ATTRIBUTE: Partial<Record<CreatureAttribute, CreatureArt>> = { LIGHTNING, STAR: STARLIGHT };
+/* 朋友的表情層目前有幾張是透明圖，臉會維持微笑；美術用同檔名補上就好 */
+const FOREST: CreatureArt = {
+  rig: forestRig,
+  images: {
+    tail: require("../../../public/creatures/forest/tail.webp"),
+    tailStar: require("../../../public/creatures/forest/tailStar.webp"),
+    armL: require("../../../public/creatures/forest/armL.webp"),
+    armR: require("../../../public/creatures/forest/armR.webp"),
+    body: require("../../../public/creatures/forest/body.webp"),
+    bellyStar: require("../../../public/creatures/forest/bellyStar.webp"),
+    earL: require("../../../public/creatures/forest/earL.webp"),
+    earR: require("../../../public/creatures/forest/earR.webp"),
+    head: require("../../../public/creatures/forest/head.webp"),
+    crown: require("../../../public/creatures/forest/crown.webp"),
+    faceBlink: require("../../../public/creatures/forest/faceBlink.webp"),
+    faceLaugh: require("../../../public/creatures/forest/faceLaugh.webp"),
+    faceSurprised: require("../../../public/creatures/forest/faceSurprised.webp"),
+    faceThinking: require("../../../public/creatures/forest/faceThinking.webp"),
+    faceYawn: require("../../../public/creatures/forest/faceYawn.webp"),
+  },
+};
 
-/** 沒有屬性是小星獸；還沒有正式圖的型態回傳 undefined，改畫暫代圖 */
-export function artFor(attribute: CreatureAttribute | undefined): CreatureArt | undefined {
+const WATER: CreatureArt = {
+  rig: waterRig,
+  images: {
+    tail: require("../../../public/creatures/water/tail.webp"),
+    tailStar: require("../../../public/creatures/water/tailStar.webp"),
+    armL: require("../../../public/creatures/water/armL.webp"),
+    armR: require("../../../public/creatures/water/armR.webp"),
+    body: require("../../../public/creatures/water/body.webp"),
+    bellyStar: require("../../../public/creatures/water/bellyStar.webp"),
+    earL: require("../../../public/creatures/water/earL.webp"),
+    earR: require("../../../public/creatures/water/earR.webp"),
+    head: require("../../../public/creatures/water/head.webp"),
+    crown: require("../../../public/creatures/water/crown.webp"),
+    faceBlink: require("../../../public/creatures/water/faceBlink.webp"),
+    faceLaugh: require("../../../public/creatures/water/faceLaugh.webp"),
+    faceSurprised: require("../../../public/creatures/water/faceSurprised.webp"),
+    faceThinking: require("../../../public/creatures/water/faceThinking.webp"),
+    faceYawn: require("../../../public/creatures/water/faceYawn.webp"),
+  },
+};
+
+const BY_ATTRIBUTE: Record<CreatureAttribute, CreatureArt> = { LIGHTNING, STAR: STARLIGHT, FOREST, WATER };
+
+/** 沒有屬性是小星獸 */
+export function artFor(attribute: CreatureAttribute | undefined): CreatureArt {
   return attribute ? BY_ATTRIBUTE[attribute] : STARTER;
 }
 

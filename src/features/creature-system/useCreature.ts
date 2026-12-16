@@ -95,6 +95,8 @@ export function useCreature(options: CreatureOptions): CreatureControl {
   }, [say]);
 
   const visiting = behavior.action === "visit";
+  // 精靈大半時間都在動，客人先在門外等，牠一停下來就進門
+  const arriving = useRef<Visit>(undefined);
 
   // 有動作時等它播完；沒有動作時隔一陣子自己找事做
   useEffect(() => {
@@ -110,6 +112,16 @@ export function useCreature(options: CreatureOptions): CreatureControl {
     const timer = setInterval(
       () => {
         const now = performance.now();
+        const arrival = arriving.current;
+        if (arrival) {
+          arriving.current = undefined;
+          visitLog.current!.playedAt[arrival.event.id] = now;
+          visitLog.current!.lastVisitAt = now;
+          setVisit(arrival);
+          play("visit");
+          audio.play("visitor");
+          return;
+        }
         const mood = moodOf(now - visitLog.current!.lastInteractionAt, now - lastStarAt.current);
         const next = pickAmbient(behavior, now, attribute, Math.random, mood);
         if (!next) return;
@@ -123,30 +135,19 @@ export function useCreature(options: CreatureOptions): CreatureControl {
       min + Math.random() * (max - min),
     );
     return () => clearInterval(timer);
-  }, [behavior, visit, attribute, active, play, say]);
-
-  // 精靈每幾秒就換動作；用 ref 讀，計時器才不會一直重來而錯過檢查
-  const busy = useRef(false);
-  busy.current = behavior.action !== undefined;
+  }, [behavior, visit, attribute, active, audio, play, say]);
 
   // 閒置一陣子後，偶爾有訪客
   useEffect(() => {
     if (!active || !visitsEnabled || visiting) return;
     const timer = setInterval(() => {
-      const now = performance.now();
-      const log = visitLog.current!;
-      // 等目前的動作做完再讓訪客進來
-      if (busy.current) return;
-      const next = drawVisit(log, now);
-      if (!next) return;
-      log.playedAt[next.event.id] = now;
-      log.lastVisitAt = now;
-      setVisit(next);
-      play("visit");
-      audio.play("visitor");
+      arriving.current ??= drawVisit(visitLog.current!, performance.now());
     }, VISIT_CHECK_MS);
-    return () => clearInterval(timer);
-  }, [active, visitsEnabled, visiting, audio, play]);
+    return () => {
+      clearInterval(timer);
+      arriving.current = undefined;
+    };
+  }, [active, visitsEnabled, visiting]);
 
   // 訪客在場時依序說話；被星星或進化打斷時，未說的台詞一併取消
   useEffect(() => {
