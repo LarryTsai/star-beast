@@ -15,6 +15,7 @@ import {
   type EvolutionChange,
 } from "../../features/evolution-system/evolutionRules";
 import { withDefaults, type GameData } from "../backup";
+import { DRESSES, dressesOf, princessProgress } from "../../features/princesses/princesses";
 import { insideRoom, waitingToys } from "../../features/room/toys";
 import { starsCollected } from "../../features/star-collection/collection";
 import { stickerProgress, stickerThing } from "../../features/stickers/stickers";
@@ -40,6 +41,10 @@ export interface GameRepository {
   moveToy(toyId: string, x: number, y: number): Promise<void>;
   /** 拆開一張貼紙；沒有可以拆的或已經有了時回傳 false */
   openSticker(picture: string): Promise<boolean>;
+  /** 請敲門的公主進來；沒有人在敲門時回傳 false */
+  welcomePrincess(princessId: string): Promise<boolean>;
+  /** 選公主並換洋裝；還沒有這位公主或這件洋裝時回傳 false */
+  dressPrincess(princessId: string, dressId: string): Promise<boolean>;
   /** 以整份資料取代現有資料，用於匯入與重設；失敗時保留原資料 */
   replaceAll(data: GameData): Promise<void>;
   /** 遊戲內容在這台被修改並存好後通知；同步寫回的不算 */
@@ -61,10 +66,11 @@ const GAME_TABLES = [
   "settings",
   "room_items",
   "stickers",
+  "princesses",
 ] as const;
 
 async function read(tx: ReadTx): Promise<GameSnapshot> {
-  const [profile, settings, transactions, evolutions, unlocked, room, stickers] = await Promise.all([
+  const [profile, settings, transactions, evolutions, unlocked, room, stickers, princesses] = await Promise.all([
     tx.get("profiles", CHILD_ID),
     tx.get("settings", CHILD_ID),
     tx.all("star_transactions"),
@@ -72,6 +78,7 @@ async function read(tx: ReadTx): Promise<GameSnapshot> {
     tx.all("unlocked_creatures"),
     tx.all("room_items"),
     tx.all("stickers"),
+    tx.all("princesses"),
   ]);
   if (!profile || !settings) throw new Error("找不到遊戲資料");
   return {
@@ -83,6 +90,7 @@ async function read(tx: ReadTx): Promise<GameSnapshot> {
     unlocked,
     room,
     stickers,
+    princesses,
   };
 }
 
@@ -96,14 +104,19 @@ async function write(tx: WriteTx, data: GameData) {
     ...data.unlocked.map((u) => tx.add("unlocked_creatures", u)),
     ...data.room.map((r) => tx.add("room_items", r)),
     ...data.stickers.map((s) => tx.add("stickers", s)),
+    ...data.princesses.map((p) => tx.add("princesses", p)),
   ]);
 }
 
 async function readSyncState(tx: ReadTx) {
   const state = await tx.get("sync_state", CHILD_ID);
   if (!state) throw new Error("找不到同步狀態");
-  // 加入貼紙之前同步的內容沒有這個欄位
-  return state.last ? { ...state, last: { ...state.last, data: { ...state.last.data, stickers: state.last.data.stickers ?? [] } } } : state;
+  if (!state.last) return state;
+  // 加入貼紙、公主之前同步的內容沒有這些欄位
+  const data = { ...state.last.data };
+  data.stickers ??= [];
+  data.princesses ??= [];
+  return { ...state, last: { ...state.last, data } };
 }
 
 /** 和資料在同一個交易內標記待同步，中途關掉也不會漏 */
@@ -202,6 +215,27 @@ export function createGameRepository(
           !stickers.some((s) => s.picture === picture) &&
           stickerProgress(starsCollected(transactions), stickers).waiting > 0;
         if (ok) await tx.add("stickers", { picture, openedAt: nextStamp().now.toISOString() });
+        return { changed: ok, result: ok };
+      }),
+    welcomePrincess: (princessId) =>
+      change(async (tx) => {
+        const { transactions, princesses } = await read(tx);
+        const { now } = nextStamp();
+        const { knocking } = princessProgress(starsCollected(transactions), princesses, now);
+        const dress = DRESSES.find((d) => d.from === princessId);
+        const ok = knocking?.id === princessId && dress !== undefined;
+        if (ok) {
+          const at = now.toISOString();
+          await tx.add("princesses", { princessId, dressId: dress.id, arrivedAt: at, pickedAt: at });
+        }
+        return { changed: ok, result: ok };
+      }),
+    dressPrincess: (princessId, dressId) =>
+      change(async (tx) => {
+        const { princesses } = await read(tx);
+        const record = princesses.find((p) => p.princessId === princessId);
+        const ok = record !== undefined && dressesOf(princesses).some((d) => d.id === dressId);
+        if (ok) await tx.put("princesses", { ...record, dressId, pickedAt: nextStamp().now.toISOString() });
         return { changed: ok, result: ok };
       }),
     replaceAll: (data) =>

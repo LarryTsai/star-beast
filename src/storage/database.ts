@@ -3,6 +3,7 @@ import type {
   EvolutionRecord,
   GameProfile,
   GameSettings,
+  PrincessRecord,
   RoomItem,
   StarTransaction,
   Sticker,
@@ -23,10 +24,11 @@ interface StarBeastSchema extends DBSchema {
   settings: { key: string; value: GameSettings };
   room_items: { key: string; value: RoomItem };
   stickers: { key: string; value: Sticker };
+  princesses: { key: string; value: PrincessRecord };
   sync_state: { key: string; value: SyncState };
 }
 
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 export async function openStarBeastDb(name = "star-beast"): Promise<GameDb> {
   const db = await openDB<StarBeastSchema>(name, DB_VERSION, {
@@ -51,6 +53,7 @@ export async function openStarBeastDb(name = "star-beast"): Promise<GameDb> {
         await db.createObjectStore("sync_state").add({ saveId: crypto.randomUUID() }, CHILD_ID);
       }
       if (oldVersion < 4) db.createObjectStore("stickers", { keyPath: "picture" });
+      if (oldVersion < 5) db.createObjectStore("princesses", { keyPath: "princessId" });
     },
     blocking(_current, _blocked, event) {
       // 其他分頁要升級資料庫時讓路，重新整理後使用新版
@@ -68,6 +71,7 @@ const TABLES: readonly TableName[] = [
   "settings",
   "room_items",
   "stickers",
+  "princesses",
   "sync_state",
 ];
 

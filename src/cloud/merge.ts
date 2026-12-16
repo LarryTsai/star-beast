@@ -51,6 +51,7 @@ export function mergeGames(
     ),
     room: mergeList(base.room, local.room, cloud.room, (r) => r.toyId, newer),
     stickers: mergeList(base.stickers, local.stickers, cloud.stickers, (s) => s.picture),
+    princesses: mergeList(base.princesses, local.princesses, cloud.princesses, (p) => p.princessId, newer),
   };
 }
 

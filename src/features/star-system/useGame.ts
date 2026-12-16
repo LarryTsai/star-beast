@@ -22,6 +22,10 @@ export interface Game {
   moveToy(toyId: string, x: number, y: number): Promise<void>;
   /** 回傳是否已存好 */
   openSticker(picture: string): Promise<boolean>;
+  /** 回傳是否已存好 */
+  welcomePrincess(princessId: string): Promise<boolean>;
+  /** 回傳是否已存好 */
+  dressPrincess(princessId: string, dressId: string): Promise<boolean>;
   /** 匯入或重設；回傳是否成功 */
   replaceAll(data: GameData): Promise<boolean>;
   /** 資料在別處更新後，重新讀取 */
@@ -73,6 +77,15 @@ export function useGame(
     }
   }
 
+  /** 回傳有沒有存好；正在忙或失敗時為 false */
+  async function saving(work: () => Promise<boolean>): Promise<boolean> {
+    let saved = false;
+    await exclusively(async () => {
+      saved = await work();
+    });
+    return saved;
+  }
+
   function tell(outcome: StarOutcome) {
     const next = outcome.ok && !outcome.evolution ? nextMilestone(snapshot) : undefined;
     const { transactions, settings } = snapshot;
@@ -101,36 +114,17 @@ export function useGame(
       exclusively(async () => tell(await repository.changeStars(request))),
     undoLatest: () => exclusively(async () => tell(await repository.undoLatest())),
     updateSettings: (patch) => exclusively(() => repository.updateSettings(patch)),
-    async chooseEvolution(creatureId) {
-      let saved = false;
-      await exclusively(async () => {
-        saved = await repository.chooseEvolution(creatureId);
-      });
-      return saved;
-    },
-    async openToy(toyId) {
-      let saved = false;
-      await exclusively(async () => {
-        saved = await repository.openToy(toyId);
-      });
-      return saved;
-    },
+    chooseEvolution: (creatureId) => saving(() => repository.chooseEvolution(creatureId)),
+    openToy: (toyId) => saving(() => repository.openToy(toyId)),
     moveToy: (toyId, x, y) => exclusively(() => repository.moveToy(toyId, x, y)),
-    async openSticker(picture) {
-      let saved = false;
-      await exclusively(async () => {
-        saved = await repository.openSticker(picture);
-      });
-      return saved;
-    },
-    async replaceAll(data) {
-      let saved = false;
-      await exclusively(async () => {
+    openSticker: (picture) => saving(() => repository.openSticker(picture)),
+    welcomePrincess: (princessId) => saving(() => repository.welcomePrincess(princessId)),
+    dressPrincess: (princessId, dressId) => saving(() => repository.dressPrincess(princessId, dressId)),
+    replaceAll: (data) =>
+      saving(async () => {
         await repository.replaceAll(data);
-        saved = true;
-      });
-      return saved;
-    },
+        return true;
+      }),
     resetEvolution: () =>
       exclusively(async () => {
         await repository.resetEvolution();

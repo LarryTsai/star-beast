@@ -42,6 +42,8 @@ export interface CreatureControl {
   cast(spell: Spell): boolean;
   /** 走到孩子點的地方 */
   stroll(): void;
+  /** 跟公主一起做動作 */
+  join(action: ActionId): void;
   /** 畫面上任何一次觸碰；有人在玩時訪客不會來 */
   lastTouch(): void;
   /** 還沒說過話時，開口打招呼 */
@@ -191,6 +193,9 @@ export function useCreature(options: CreatureOptions): CreatureControl {
     },
     stroll() {
       setBehavior((current) => request(current, "walk"));
+    },
+    join(action) {
+      setBehavior((current) => request(current, action));
     },
     touch(part) {
       audio.play("tap");

@@ -20,6 +20,8 @@ from kokoro_onnx import Kokoro
 from scipy.signal import resample
 
 VOICE = "af_heart"
+# 公主用另一個聲音，聽得出來是誰在說話
+PRINCESS_VOICE = "af_bella"
 # 先放慢再加快播放：音調提高約 12%，語速維持原本
 PITCH = 1.12
 SPEED = 0.9
@@ -70,7 +72,8 @@ for line_id, text in lines.items():
     if missing_only and (out / f"{line_id}.mp3").exists():
         continue
     speed = WORD_SPEED if line_id.startswith(("word-", "find-")) else SPEED
-    samples, rate = tts.create(text, voice=VOICE, speed=speed, lang="en-us")
+    voice = PRINCESS_VOICE if line_id.startswith(("princess-", "dress-")) else VOICE
+    samples, rate = tts.create(text, voice=voice, speed=speed, lang="en-us")
     audio = np.asarray(samples, dtype=np.float64)
     # 去掉前後空白，留 30 毫秒避免切到字
     loud = np.flatnonzero(np.abs(audio) > 0.01)

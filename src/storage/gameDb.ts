@@ -3,6 +3,7 @@ import type {
   EvolutionRecord,
   GameProfile,
   GameSettings,
+  PrincessRecord,
   RoomItem,
   StarTransaction,
   Sticker,
@@ -18,6 +19,7 @@ export interface Tables {
   settings: GameSettings;
   room_items: RoomItem;
   stickers: Sticker;
+  princesses: PrincessRecord;
   sync_state: SyncState;
 }
 

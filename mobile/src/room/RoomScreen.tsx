@@ -4,6 +4,7 @@ import Animated from "react-native-reanimated";
 import type { ActionId } from "@game/features/creature-system/actions";
 import { petNameOf, VISITORS } from "@game/features/creature-system/creatures";
 import type { GearId } from "@game/features/creature-system/power";
+import { companionOf, princessById } from "@game/features/princesses/princesses";
 import type { Toy } from "@game/features/room/toys";
 import { TRAVEL_MS, VISIT_EVENTS, type VisitEvent } from "@game/features/social-system/visits";
 import type { Game } from "@game/features/star-system/useGame";
@@ -16,6 +17,8 @@ import { useStroll } from "../creature/useStroll";
 import { MagicShow, SpellTray } from "../magic/Magic";
 import { useMagic } from "../magic/useMagic";
 import { VisitScene } from "../home/VisitScene";
+import { PrincessFigure } from "../princess/PrincessFigure";
+import { usePrincess } from "../princess/usePrincess";
 import { COLORS, useLayout } from "../ui/theme";
 import { Button, Page, T, useAudio } from "../ui/ui";
 import { FindGame } from "./FindGame";
@@ -27,6 +30,7 @@ interface Props {
   me: Form;
   worn: readonly GearId[];
   onExit(): void;
+  onCloset(): void;
 }
 
 const THEMES: [RoomTheme, string][] = [
@@ -54,7 +58,7 @@ function useWords(place: WordPlace): () => Line {
   };
 }
 
-export function RoomScreen({ game, me, worn, onExit }: Props) {
+export function RoomScreen({ game, me, worn, onExit, onCloset }: Props) {
   const audio = useAudio();
   const [friend, setFriend] = useState<Form>();
   const scenery = friend ? sceneryOf(friend) : game.snapshot.settings.roomTheme;
@@ -91,7 +95,7 @@ export function RoomScreen({ game, me, worn, onExit }: Props) {
       ) : friend ? (
         <FriendHome key={friend.id} friend={friend} me={me} worn={worn} places={places} nextWord={nextWord} onFind={() => setFinding(true)} />
       ) : (
-        <MyRoom game={game} me={me} worn={worn} places={places} nextWord={nextWord} onFind={() => setFinding(true)} />
+        <MyRoom game={game} me={me} worn={worn} onCloset={onCloset} places={places} nextWord={nextWord} onFind={() => setFinding(true)} />
       )}
     </Page>
   );
@@ -131,9 +135,9 @@ interface RoomProps extends Omit<Props, "onExit"> {
   onFind(): void;
 }
 
-function MyRoom({ game, me, worn, places, nextWord, onFind }: RoomProps) {
+function MyRoom({ game, me, worn, places, nextWord, onFind, onCloset }: RoomProps) {
   const audio = useAudio();
-  const { room, settings } = game.snapshot;
+  const { room, settings, princesses } = game.snapshot;
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [line, setLine] = useState<Line>();
   const [choosing, setChoosing] = useState(false);
@@ -144,6 +148,13 @@ function MyRoom({ game, me, worn, places, nextWord, onFind }: RoomProps) {
   const walk = useStroll(behavior, {
     reach: Math.max(0, (size.width - width * 0.62) / 2),
     // 地板佔房間下方 38%，最遠走到地板的後半段
+    rise: size.height * 0.24,
+  });
+
+  const princess = companionOf(princesses);
+  const herWidth = width * 0.82;
+  const her = usePrincess(princess, {
+    reach: Math.max(0, (size.width - herWidth * 0.5) / 2),
     rise: size.height * 0.24,
   });
 
@@ -203,6 +214,37 @@ function MyRoom({ game, me, worn, places, nextWord, onFind }: RoomProps) {
                 />
               </Animated.View>
             )}
+            {width > 0 && princess && (
+              <Animated.View
+                pointerEvents="box-none"
+                style={[
+                  styles.creature,
+                  { width: herWidth, marginLeft: -herWidth / 2, zIndex: Math.round(FEET + (her.walk.y / size.height) * 100) },
+                  her.walk.style,
+                ]}
+              >
+                <PrincessFigure
+                  width={herWidth}
+                  princessId={princess.princessId}
+                  dressId={princess.dressId}
+                  move={her.move}
+                  run={her.run}
+                />
+                <Pressable
+                  style={styles.body}
+                  accessibilityRole="button"
+                  accessibilityLabel={`和${princessById(princess.princessId)?.name ?? "公主"}玩`}
+                  pressRetentionOffset={200}
+                  onPress={() => {
+                    const { line: said, join } = her.talk();
+                    if (join) perform(join);
+                    setLine(said);
+                    audio.play("tap");
+                    audio.speak(said, true);
+                  }}
+                />
+              </Animated.View>
+            )}
           </ToyLayer>
           <MagicShow showing={magic.showing} />
           <Bubble line={line} />
@@ -247,6 +289,11 @@ function MyRoom({ game, me, worn, places, nextWord, onFind }: RoomProps) {
             <Button kind="pink" onPress={onFind} style={styles.place}>
               猜猜看
             </Button>
+            {princess && (
+              <Button kind="pink" onPress={onCloset} style={styles.place}>
+                👗 衣櫥
+              </Button>
+            )}
           </View>
           {places}
         </>

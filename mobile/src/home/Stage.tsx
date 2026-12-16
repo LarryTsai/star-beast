@@ -4,23 +4,33 @@ import Animated, { css } from "react-native-reanimated";
 import type { TouchPart } from "@game/features/creature-system/actions";
 import type { Power } from "@game/features/creature-system/power";
 import type { CreatureControl } from "@game/features/creature-system/useCreature";
-import type { CreatureAttribute } from "@game/shared/types/game";
+import type { Line } from "@game/engine/dialogue-engine/lines";
+import type { CreatureAttribute, PrincessRecord } from "@game/shared/types/game";
 import { Creature } from "../creature/Creature";
 import { CANVAS } from "../creature/Part";
 import { useStroll } from "../creature/useStroll";
 import { useStill } from "../motion";
+import { PrincessFigure } from "../princess/PrincessFigure";
+import { usePrincess } from "../princess/usePrincess";
 import { COLORS, useLayout } from "../ui/theme";
 import { T, useAudio } from "../ui/ui";
 import { VisitScene } from "./VisitScene";
 
 const HOLD_MS = 600;
+const SAID_MS = 3500;
+/** 精靈真正擋住後面的範圍；觸控區比身體大，邊緣要留給站在後面的公主 */
+const CORE = { left: 66, right: 174 };
+/** 站得越前面，畫在越上層 */
+const depthOf = (y: number) => Math.round(1000 + y);
 
-type Props = Pick<CreatureControl, "behavior" | "speech" | "visit" | "touch" | "stroll"> & {
+type Props = Pick<CreatureControl, "behavior" | "speech" | "visit" | "touch" | "stroll" | "join"> & {
   attribute?: CreatureAttribute;
   power: Power;
   /** 還沒取名時為空字串 */
   petName: string;
   onRename(): void;
+  /** 跟在身邊的公主 */
+  princess?: PrincessRecord;
   /** 房間背景與玩具 */
   backdrop: ReactNode;
   /** 疊在精靈上面的按鈕 */
@@ -52,6 +62,8 @@ export function Stage({
   visit,
   touch,
   stroll,
+  join,
+  princess,
 }: Props) {
   const audio = useAudio();
   const still = useStill();
@@ -75,6 +87,27 @@ export function Stage({
   const area = { reach: Math.max(0, (size.width - alone * 0.62) / 2), rise: Math.max(0, room.height * 0.13) };
   const walk = useStroll(behavior, area);
 
+  // 公主比精靈小一點；有朋友來玩時先讓出舞台
+  const herWidth = alone * 0.78;
+  const her = usePrincess(visit ? undefined : princess, { ...area, reach: Math.max(0, (size.width - herWidth * 0.5) / 2) });
+  const [said, setSaid] = useState<Line>();
+  useEffect(() => {
+    if (!said) return;
+    const timer = setTimeout(() => setSaid(undefined), SAID_MS);
+    return () => clearTimeout(timer);
+  }, [said]);
+
+  /** 有沒有點到公主；她站在精靈後面時，重疊的地方算精靈 */
+  function onPrincess(x: number, y: number, creatureTouched: boolean) {
+    if (!princess || visit) return false;
+    const spot = her.walk.now();
+    if (creatureTouched && spot.y < walk.now().y) return false;
+    const width = herWidth * spot.scale;
+    const height = width / ratio;
+    const bottom = size.height - 10 + spot.y;
+    return Math.abs(x - size.width / 2 - spot.x) < width * 0.24 && y > bottom - height && y < bottom + 8;
+  }
+
   function release() {
     clearTimeout(hold.current);
     pressed.current = undefined;
@@ -91,6 +124,14 @@ export function Stage({
     const zone = ZONES.find(([, zx, zy, w, h]) => x >= zx && x <= zx + w && y >= zy && y <= zy + h);
     // 訪客在場時不分部位，整個畫面都能摸
     const part = visit ? "body" : zone?.[0];
+    if (onPrincess(locationX, locationY, part !== undefined && x >= CORE.left && x <= CORE.right)) {
+      const { line, join: together } = her.talk();
+      setSaid(line);
+      audio.play("tap");
+      audio.speak(line, true);
+      if (together) join(together);
+      return;
+    }
     if (!part) {
       // 點草地，精靈就走過去
       walk.aim(locationX - size.width / 2, locationY - floor);
@@ -132,6 +173,19 @@ export function Stage({
         onResponderTerminate={release}
       >
         <View style={styles.floor}>
+          {princess && !visit && alone > 0 && (
+            <Animated.View
+              style={[styles.princess, { width: herWidth, marginLeft: -herWidth / 2, zIndex: depthOf(her.walk.y) }, her.walk.style]}
+            >
+              <PrincessFigure
+                width={herWidth}
+                princessId={princess.princessId}
+                dressId={princess.dressId}
+                move={her.move}
+                run={her.run}
+              />
+            </Animated.View>
+          )}
           {visit ? (
             <VisitScene
               width={together}
@@ -141,9 +195,7 @@ export function Stage({
             />
           ) : (
             alone > 0 && (
-              <Animated.View
-                style={walk.style}
-              >
+              <Animated.View style={[{ zIndex: depthOf(walk.y) }, walk.style]}>
                 <Creature
                   width={alone}
                   attribute={attribute}
@@ -185,19 +237,20 @@ export function Stage({
         <T bold size={0.8} color={COLORS.ink}>{`第 ${power.level} 級`}</T>
       </Pressable>
 
-      {speech.line && (
+      {(said ?? speech.line) && (
         <View
           pointerEvents="none"
           style={[
             styles.bubble,
             { top: shortLandscape ? 8 : rem * 4.2 },
+            said && styles.princessSays,
             visit && { alignSelf: speech.who === "host" ? "flex-start" : "flex-end" },
             // 跟著精靈靠過去一點，又不會超出畫面
-            !visit && { transform: [{ translateX: walk.x * 0.25 }] },
+            !visit && { transform: [{ translateX: (said ? her.walk.x : walk.x) * 0.25 }] },
           ]}
         >
           <T bold live center size={shortLandscape ? 1 : 1.15} color={COLORS.ink}>
-            {speech.line.text}
+            {(said ?? speech.line)!.text}
           </T>
         </View>
       )}
@@ -208,6 +261,8 @@ export function Stage({
 
 const styles = StyleSheet.create({
   stage: { flex: 1, minHeight: 0, borderRadius: 28, overflow: "hidden" },
+  princess: { position: "absolute", left: "50%", bottom: 0 },
+  princessSays: { borderWidth: 3, borderColor: COLORS.pink },
   floor: { position: "absolute", left: 0, right: 0, bottom: 10, alignItems: "center" },
   heart: { position: "absolute", width: 40, textAlign: "center", fontSize: 32, lineHeight: 38, color: COLORS.pink },
   name: { position: "absolute", top: 10, left: 10, maxWidth: "42%", minHeight: 48, justifyContent: "center", paddingHorizontal: 14, paddingVertical: 5, borderRadius: 18, backgroundColor: COLORS.star },

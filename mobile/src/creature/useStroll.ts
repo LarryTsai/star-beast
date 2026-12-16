@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ViewStyle } from "react-native";
 import { actionSpec } from "@game/features/creature-system/actions";
-import type { Behavior } from "@game/engine/behavior-engine/behavior";
 import { useStill } from "../motion";
 
 /** 走到新位置的時間，比走路動作短一點，停下來後還有一兩步原地踏 */
@@ -21,6 +20,12 @@ interface Spot {
   far: number;
 }
 
+/** 精靈或公主；action 是 walk 時換位置 */
+interface Walker {
+  action?: string;
+  run: number;
+}
+
 const HOME: Spot = { x: 0, far: 0 };
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -34,9 +39,9 @@ function elsewhere(from: Spot): Spot {
 }
 
 /** 精靈每次做「走路」動作，就走到地上另一個位置；孩子點地板時走去那裡 */
-export function useStroll({ action, run }: Pick<Behavior, "action" | "run">, { reach, rise }: Area) {
+export function useStroll({ action, run }: Walker, { reach, rise }: Area, home: Spot = HOME) {
   const still = useStill();
-  const [{ from, to, at }, setTrip] = useState({ from: HOME, to: HOME, at: 0 });
+  const [{ from, to, at }, setTrip] = useState({ from: home, to: home, at: 0 });
   const wish = useRef<Spot>(undefined);
 
   useEffect(() => {
@@ -48,7 +53,7 @@ export function useStroll({ action, run }: Pick<Behavior, "action" | "run">, { r
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run]);
 
-  const spot = still ? HOME : to;
+  const spot = still ? home : to;
   const place = ({ x, far }: Spot) => ({ x: x * reach, y: -far * rise, scale: 1 - far * FAR_SHRINK });
   const { x, y, scale } = place(spot);
   return {
@@ -70,7 +75,7 @@ export function useStroll({ action, run }: Pick<Behavior, "action" | "run">, { r
     },
     /** 現在走到哪裡了；走到一半時也能點到 */
     now() {
-      if (still) return place(HOME);
+      if (still) return place(home);
       const done = clamp((Date.now() - at) / WALK_MS, 0, 1);
       const eased = done < 0.5 ? 2 * done * done : 1 - (2 - 2 * done) ** 2 / 2;
       return place({ x: from.x + (to.x - from.x) * eased, far: from.far + (to.far - from.far) * eased });

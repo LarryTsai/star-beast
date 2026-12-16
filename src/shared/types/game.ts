@@ -56,6 +56,15 @@ export interface Sticker {
   openedAt: string;
 }
 
+/** 已經來的公主，和她現在穿的洋裝 */
+export interface PrincessRecord {
+  princessId: string;
+  dressId: string;
+  arrivedAt: string;
+  /** 最後一次選她或幫她換裝的時間；最新的那位跟在小星獸身邊 */
+  pickedAt: string;
+}
+
 /** 家長準備的真實禮物，累計星星達標後可以領 */
 export interface Gift {
   id: string;

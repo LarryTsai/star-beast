@@ -26,6 +26,8 @@ import { connectToCloud } from "./platform/cloud";
 import { watchNetwork } from "./platform/network";
 import { note, startDiary } from "./platform/diary";
 import { openDb } from "./platform/openDb";
+import { ClosetScreen } from "./princess/ClosetScreen";
+import { PrincessArrival } from "./princess/PrincessArrival";
 import { GiftOpening } from "./room/GiftOpening";
 import { RoomScreen } from "./room/RoomScreen";
 import { SeasonContext, seasonArtOn } from "./season/seasonArt";
@@ -115,7 +117,7 @@ export function App() {
   );
 }
 
-type Screen = "home" | "parent" | "encyclopedia" | "stars" | "room" | "theater" | "stickers";
+type Screen = "home" | "parent" | "encyclopedia" | "stars" | "room" | "theater" | "stickers" | "closet";
 
 function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEngine }) {
   const listener = useRef<GameListener>(null);
@@ -178,8 +180,11 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
             me={form}
             worn={powerOf(starsCollected(snapshot.transactions)).worn}
             onExit={goHome}
+            onCloset={() => setView("closet")}
           />
         );
+      case "closet":
+        return <ClosetScreen game={game} onExit={goHome} />;
       case "stars":
         return (
           <Page title="我的星星" onExit={goHome} maxWidth={640}>
@@ -279,6 +284,17 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
           onClose={(opened) => {
             close();
             if (opened) setView("room");
+          }}
+        />
+      )}
+      {overlay?.kind === "princess" && (
+        <PrincessArrival
+          princess={overlay.princess}
+          onWelcome={game.welcomePrincess}
+          onClose={close}
+          onCloset={() => {
+            close();
+            setView("closet");
           }}
         />
       )}

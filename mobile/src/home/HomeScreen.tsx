@@ -5,6 +5,7 @@ import { creatureById } from "@game/features/creature-system/creatures";
 import { powerOf } from "@game/features/creature-system/power";
 import type { CreatureControl } from "@game/features/creature-system/useCreature";
 import { pendingEvolution } from "@game/features/evolution-system/evolutionRules";
+import { companionOf, princessProgress, type Princess } from "@game/features/princesses/princesses";
 import { nextToy, TOYS, waitingToys, type Toy } from "@game/features/room/toys";
 import { giftProgress, starsCollected } from "@game/features/star-collection/collection";
 import { childStarsLeft, nextMilestone } from "@game/features/star-system/starRules";
@@ -14,6 +15,7 @@ import type { GameSnapshot } from "@game/storage/repositories/gameRepository";
 import { MagicShow, SpellTray } from "../magic/Magic";
 import { useMagic } from "../magic/useMagic";
 import { motion, play, useStill } from "../motion";
+import { Door } from "../princess/Door";
 import { GiftBox } from "../room/GiftBox";
 import { ToyLayer } from "../room/ToyLayer";
 import { StarPanels } from "../stars/StarPanels";
@@ -29,6 +31,7 @@ import { StarCounter } from "./StarCounter";
 export type HomeRequest =
   | { kind: "add"; amount: number }
   | { kind: "subtract" | "enter" | "evolve" | "name" | "full" | "sticker" }
+  | { kind: "princess"; princess: Princess }
   | { kind: "toy"; toy: Toy };
 
 interface Props {
@@ -61,6 +64,7 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
   const collected = starsCollected(snapshot.transactions);
   const waiting = waitingToys(collected, snapshot.room);
   const packs = stickerProgress(collected, snapshot.stickers).waiting;
+  const { knocking } = princessProgress(collected, snapshot.princesses, new Date());
   const magic = useMagic(form.attribute);
   const [choosing, setChoosing] = useState(false);
   const left = childStarsLeft(snapshot, new Date());
@@ -94,6 +98,7 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
       power={powerOf(collected)}
       petName={settings.petName}
       onRename={() => onOpen({ kind: "name" })}
+      princess={companionOf(snapshot.princesses)}
       backdrop={<ToyLayer items={snapshot.room.map(onGrass)} />}
     >
       <Button kind="primary" onPress={() => onGo("room")} style={styles.homeGate}>
@@ -120,7 +125,22 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
           }}
         />
       )}
-      {waiting.length > 0 && (
+      {knocking && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="有人在敲門，去開門"
+          style={styles.giftDrop}
+          onPress={() => {
+            audio.play("button");
+            onOpen({ kind: "princess", princess: knocking });
+          }}
+        >
+          <Animated.View style={still ? undefined : play(GIFT_HOP)}>
+            <Door size={84} />
+          </Animated.View>
+        </Pressable>
+      )}
+      {!knocking && waiting.length > 0 && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`打開禮物，有 ${waiting.length} 個`}
@@ -140,7 +160,7 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
           )}
         </Pressable>
       )}
-      {waiting.length === 0 && packs > 0 && (
+      {!knocking && waiting.length === 0 && packs > 0 && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`拆貼紙，有 ${packs} 包`}
