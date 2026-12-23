@@ -69,8 +69,8 @@ export interface CreatureControl {
   endEvolution(evolved: boolean): void;
   /** 叫節日客人馬上來玩；正在忙時回傳 false */
   callGuest(): boolean;
-  /** 孩子點了星星蛋，小星獸說說蛋的近況 */
-  talkAboutEgg(pool: LinePool): void;
+  /** 小星獸主動說一句話，例如蛋的近況、昨天的事 */
+  talk(pool: LinePool): void;
 }
 
 export function useCreature(options: CreatureOptions): CreatureControl {
@@ -233,7 +233,7 @@ export function useCreature(options: CreatureOptions): CreatureControl {
       welcomeGuest(arrival);
       return true;
     },
-    talkAboutEgg(pool) {
+    talk(pool) {
       // 和摸摸牠一樣：正在回應星星或接待訪客時不搶話
       const action = asleep ? "yawn" : "feetJump";
       if (start(behavior, action, 0) === behavior) return;

@@ -35,6 +35,7 @@ import { GiftOpening } from "./room/GiftOpening";
 import { EggHatching } from "./pets/EggHatching";
 import { SurpriseOpening } from "./surprise/SurpriseOpening";
 import { dayOf } from "@game/features/princesses/quests";
+import { memoryOf } from "@game/features/memory/memory";
 import { lastSurpriseDay, rememberSurpriseDay } from "./platform/surpriseDay";
 import { RoomScreen } from "./room/RoomScreen";
 import { festivalMusicOn, seasonOn } from "@game/features/season/seasons";
@@ -128,6 +129,8 @@ export function App() {
 
 /** 先讓小星獸打完招呼，小驚喜才出現 */
 const SURPRISE_DELAY_MS = 2500;
+/** 說完昨天的事再打開小驚喜 */
+const MEMORY_MS = 3800;
 
 type Screen = "home" | "parent" | "encyclopedia" | "stars" | "room" | "theater" | "stickers" | "closet" | "quest" | "habits";
 
@@ -178,8 +181,11 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
   useEffect(() => void catchUpEvolution(), []);
 
   // 每天第一次在首頁時送上小驚喜；睡前和晚上不打擾，等打招呼說完再出現
+  // 先說一件昨天的事，說完再打開小驚喜
   const today = dayOf(new Date());
   const surpriseChecked = useRef<string>(undefined);
+  const latest = useRef({ snapshot, talk: creature.talk });
+  latest.current = { snapshot, talk: creature.talk };
   useEffect(() => {
     if (view !== "home" || overlay || dayPart === "night" || dayPart === "bedtime") return;
     if (surpriseChecked.current === today) return;
@@ -190,13 +196,22 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
       surpriseChecked.current = today;
       if (seen === today) return;
       rememberSurpriseDay(today);
-      setOverlay({ kind: "surprise" });
+      const memory = memoryOf(latest.current.snapshot, new Date());
+      if (memory) latest.current.talk(memory);
+      setTimeout(() => setSurpriseDue(true), memory ? MEMORY_MS : 0);
     }, SURPRISE_DELAY_MS);
     return () => {
       left = true;
       clearTimeout(timer);
     };
   }, [view, overlay, dayPart, today]);
+  // 孩子剛好去了別的畫面，回到首頁再送
+  const [surpriseDue, setSurpriseDue] = useState(false);
+  useEffect(() => {
+    if (!surpriseDue || view !== "home" || overlay) return;
+    setSurpriseDue(false);
+    setOverlay({ kind: "surprise" });
+  }, [surpriseDue, view, overlay]);
   useEffect(() => {
     const timer = setTimeout(welcome, 800);
     return () => clearTimeout(timer);

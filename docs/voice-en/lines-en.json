@@ -412,5 +412,16 @@
   "challenge-5": "Today, eat a vegetable. What color is it?",
   "challenge-6": "Today, hop like a bunny!",
   "challenge-7": "Today, count the clouds outside the window!",
-  "challenge-8": "Today, draw a picture for me!"
+  "challenge-8": "Today, draw a picture for me!",
+  "memoryEvolved-1": "Yesterday I changed! Do you like my new look?",
+  "memoryPet-1": "Our new friend hatched yesterday! It says good morning!",
+  "memoryPrincess-1": "The princess came to play yesterday. That was fun!",
+  "memoryQuest-1": "Yesterday we helped the princess together. Great job!",
+  "memoryToy-1": "Let's play with the new toy from yesterday!",
+  "memoryHabit-1": "You did a good habit yesterday! Let's do it again today!",
+  "memoryHabit-2": "I remember how great you were yesterday! Good habits today too!",
+  "memoryStars-1": "You got so many stars yesterday! I'm so happy!",
+  "memoryPlayed-1": "Playing with you yesterday was fun! Let's play again!",
+  "memoryMissed-1": "You're back! I missed you!",
+  "memoryMissed-2": "Wow, it's you! I was waiting for you!"
 }

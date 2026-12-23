@@ -144,7 +144,7 @@ export function HomeScreen({ game, creature, dayPart, onOpen, onGo, onStickerBoo
             snapshot={snapshot}
             size={shortLandscape ? 48 : 66}
             onHatch={() => onOpen({ kind: "egg" })}
-            onTalk={creature.talkAboutEgg}
+            onTalk={creature.talk}
           />
         </View>
       )}
