@@ -32,6 +32,7 @@ import { QuestScreen } from "./princess/QuestScreen";
 import { HabitScreen } from "./habits/HabitScreen";
 import { useDayPart } from "./habits/useDayPart";
 import { GiftOpening } from "./room/GiftOpening";
+import { EggHatching } from "./pets/EggHatching";
 import { RoomScreen } from "./room/RoomScreen";
 import { festivalMusicOn, seasonOn } from "@game/features/season/seasons";
 import { SeasonContext, seasonArtOn } from "./season/seasonArt";
@@ -165,6 +166,10 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
   const doing = overlay ? `${view}／${overlay.kind}` : view;
   useEffect(() => note(`畫面 ${doing}`), [doing]);
   useEffect(() => audio.configure(settings), [audio, settings]);
+  const { catchUpEvolution } = game;
+  // 只在開啟時檢查一次
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => void catchUpEvolution(), []);
   useEffect(() => {
     const timer = setTimeout(welcome, 800);
     return () => clearTimeout(timer);
@@ -336,6 +341,15 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
           onClose={(picture) => {
             close();
             if (picture) openBook(picture);
+          }}
+        />
+      )}
+      {overlay?.kind === "egg" && (
+        <EggHatching
+          onHatch={game.hatchEgg}
+          onClose={(hatched) => {
+            close();
+            if (hatched) creature.join("celebrate");
           }}
         />
       )}

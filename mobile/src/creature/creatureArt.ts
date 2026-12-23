@@ -3,6 +3,8 @@ import type { CreatureAttribute } from "@game/shared/types/game";
 import forestRig from "../../../public/creatures/forest/rig.json";
 import lightningRig from "../../../public/creatures/lightning/rig.json";
 import starlightRig from "../../../public/creatures/starlight/rig.json";
+import lightning2Rig from "../../../public/creatures/lightning-2/rig.json";
+import starlight2Rig from "../../../public/creatures/starlight-2/rig.json";
 import starterRig from "../../../public/creatures/starter/rig.json";
 import waterRig from "../../../public/creatures/water/rig.json";
 
@@ -33,6 +35,8 @@ export interface Rig {
 export interface CreatureArt {
   images: Record<BaseLayer, ImageSourcePropType> & Partial<Record<"wingL" | "wingR", ImageSourcePropType>>;
   rig: Rig;
+  /** 翅膀比較大，往上只拍一點點，才不會蓋到頭 */
+  softWings?: boolean;
 }
 
 /* Metro 只能打包寫死路徑的 require，所以每個型態各列一次 */
@@ -101,6 +105,52 @@ const STARLIGHT: CreatureArt = {
   },
 };
 
+/* 第二階段：圖層和第一階段相同，畫布一樣大，顯示時放大一些 */
+const LIGHTNING_2: CreatureArt = {
+  rig: lightning2Rig,
+  images: {
+    tail: require("../../../public/creatures/lightning-2/tail.webp"),
+    tailStar: require("../../../public/creatures/lightning-2/tailStar.webp"),
+    armL: require("../../../public/creatures/lightning-2/armL.webp"),
+    armR: require("../../../public/creatures/lightning-2/armR.webp"),
+    body: require("../../../public/creatures/lightning-2/body.webp"),
+    bellyStar: require("../../../public/creatures/lightning-2/bellyStar.webp"),
+    earL: require("../../../public/creatures/lightning-2/earL.webp"),
+    earR: require("../../../public/creatures/lightning-2/earR.webp"),
+    head: require("../../../public/creatures/lightning-2/head.webp"),
+    crown: require("../../../public/creatures/lightning-2/crown.webp"),
+    faceBlink: require("../../../public/creatures/lightning-2/faceBlink.webp"),
+    faceLaugh: require("../../../public/creatures/lightning-2/faceLaugh.webp"),
+    faceSurprised: require("../../../public/creatures/lightning-2/faceSurprised.webp"),
+    faceThinking: require("../../../public/creatures/lightning-2/faceThinking.webp"),
+    faceYawn: require("../../../public/creatures/lightning-2/faceYawn.webp"),
+  },
+};
+
+const STARLIGHT_2: CreatureArt = {
+  rig: starlight2Rig,
+  softWings: true,
+  images: {
+    wingL: require("../../../public/creatures/starlight-2/wingL.webp"),
+    wingR: require("../../../public/creatures/starlight-2/wingR.webp"),
+    tail: require("../../../public/creatures/starlight-2/tail.webp"),
+    tailStar: require("../../../public/creatures/starlight-2/tailStar.webp"),
+    armL: require("../../../public/creatures/starlight-2/armL.webp"),
+    armR: require("../../../public/creatures/starlight-2/armR.webp"),
+    body: require("../../../public/creatures/starlight-2/body.webp"),
+    bellyStar: require("../../../public/creatures/starlight-2/bellyStar.webp"),
+    earL: require("../../../public/creatures/starlight-2/earL.webp"),
+    earR: require("../../../public/creatures/starlight-2/earR.webp"),
+    head: require("../../../public/creatures/starlight-2/head.webp"),
+    crown: require("../../../public/creatures/starlight-2/crown.webp"),
+    faceBlink: require("../../../public/creatures/starlight-2/faceBlink.webp"),
+    faceLaugh: require("../../../public/creatures/starlight-2/faceLaugh.webp"),
+    faceSurprised: require("../../../public/creatures/starlight-2/faceSurprised.webp"),
+    faceThinking: require("../../../public/creatures/starlight-2/faceThinking.webp"),
+    faceYawn: require("../../../public/creatures/starlight-2/faceYawn.webp"),
+  },
+};
+
 /* 朋友的表情層目前有幾張是透明圖，臉會維持微笑；美術用同檔名補上就好 */
 const FOREST: CreatureArt = {
   rig: forestRig,
@@ -145,11 +195,16 @@ const WATER: CreatureArt = {
 };
 
 const BY_ATTRIBUTE: Record<CreatureAttribute, CreatureArt> = { LIGHTNING, STAR: STARLIGHT, FOREST, WATER };
+const SECOND_STAGE: Partial<Record<CreatureAttribute, CreatureArt>> = { LIGHTNING: LIGHTNING_2, STAR: STARLIGHT_2 };
 
-/** 沒有屬性是小星獸 */
-export function artFor(attribute: CreatureAttribute | undefined): CreatureArt {
-  return attribute ? BY_ATTRIBUTE[attribute] : STARTER;
+/** 沒有屬性是小星獸；還沒有第二階段圖的屬性用第一階段 */
+export function artFor(attribute: CreatureAttribute | undefined, stage = 1): CreatureArt {
+  if (!attribute) return STARTER;
+  return (stage >= 2 && SECOND_STAGE[attribute]) || BY_ATTRIBUTE[attribute];
 }
+
+/** 第二階段顯示得大一點 */
+export const sizeOfStage = (stage: number) => (stage >= 2 ? 1.15 : 1);
 
 /** 原圖畫布換算到 240×220，腳底對齊陰影 */
 const SCALE = 0.15;

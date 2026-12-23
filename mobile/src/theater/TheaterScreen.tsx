@@ -165,7 +165,7 @@ export function TheaterScreen({ onExit }: Props) {
               (busy ? (
                 <Transformation before={form} after={CREATURES[changing]!} size={size} reach={size * 0.55} />
               ) : (
-                <Creature width={size} attribute={form.attribute} action={show.action} run={show.run} />
+                <Creature width={size} attribute={form.attribute} stage={form.stage} action={show.action} run={show.run} />
               ))}
           </View>
           <T bold live center color={COLORS.star}>

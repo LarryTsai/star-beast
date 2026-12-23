@@ -54,7 +54,7 @@ export function EncyclopediaScreen({ snapshot, onExit }: { snapshot: GameSnapsho
             >
               <StillContext.Provider value>
                 <View style={!known && styles.shadow}>
-                  <Creature width={entry - 28} attribute={c.attribute} />
+                  <Creature width={entry - 28} attribute={c.attribute} stage={c.stage} />
                 </View>
               </StillContext.Provider>
               <T bold center>
@@ -94,8 +94,10 @@ export function EncyclopediaScreen({ snapshot, onExit }: { snapshot: GameSnapsho
 
 function conditionOf(creature: Form, { settings }: GameSnapshot): string {
   if (creature.stage === 0) return "一開始就認識的小夥伴";
+  const stars = settings.evolutionThresholds[creature.stage];
+  if (creature.from) return `${creatureById(creature.from).name}收集 ${stars} 顆星星後進化`;
   const path = creature.attribute ? `選擇${ATTRIBUTE_NAMES[creature.attribute]}` : "完成進化";
-  return `收集 ${settings.evolutionThresholds[creature.stage]} 顆星星，進化時${path}`;
+  return `收集 ${stars} 顆星星，進化時${path}`;
 }
 
 function Details({ creature, metAt, condition }: { creature: Form; metAt: string; condition: string }) {
@@ -138,6 +140,7 @@ function Details({ creature, metAt, condition }: { creature: Form; metAt: string
         <Creature
           width={Math.min(width * 0.64, tablet ? 380 : 260)}
           attribute={creature.attribute}
+          stage={creature.stage}
           action={show.action}
           run={show.run}
         />

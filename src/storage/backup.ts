@@ -13,6 +13,7 @@ import {
   STARTER_CREATURE_ID,
 } from "../shared/constants/defaults";
 import { HABITS, HABIT_LIMIT } from "../features/habits/habits";
+import { PETS } from "../features/pets/pets";
 import type {
   DayClock,
   EvolutionRecord,
@@ -26,6 +27,7 @@ import type {
   Sticker,
   UnlockedCreature,
   QuestDay,
+  PetRecord,
 } from "../shared/types/game";
 
 /** 一份完整的遊戲資料；備份、還原與重設都以此為單位 */
@@ -39,6 +41,7 @@ export interface GameData {
   stickers: Sticker[];
   princesses: PrincessRecord[];
   questDays: QuestDay[];
+  pets: PetRecord[];
 }
 
 export const newGameData = (now: Date): GameData => ({
@@ -51,6 +54,7 @@ export const newGameData = (now: Date): GameData => ({
   stickers: [],
   princesses: [],
   questDays: [],
+  pets: [],
 });
 
 /** 舊版存下的設定沒有後來新增的欄位，補上預設值 */
@@ -63,7 +67,7 @@ const APP = "star-beast";
 const FORMAT_VERSION = 1;
 
 export function toBackup(source: GameData, now: Date): string {
-  const { profile, settings, transactions, evolutions, unlocked, room, stickers, princesses, questDays } = source;
+  const { profile, settings, transactions, evolutions, unlocked, room, stickers, princesses, questDays, pets } = source;
   const data: GameData = {
     profile,
     settings,
@@ -74,6 +78,7 @@ export function toBackup(source: GameData, now: Date): string {
     stickers,
     princesses,
     questDays,
+    pets,
   };
   return JSON.stringify(
     { app: APP, formatVersion: FORMAT_VERSION, exportedAt: now.toISOString(), data },
@@ -111,6 +116,7 @@ export function readGameData(value: unknown): GameData {
   const stickers = asArray(data.stickers ?? []).map(readSticker);
   const princesses = asArray(data.princesses ?? []).map(readPrincess);
   const questDays = asArray(data.questDays ?? []).map(readQuestDay);
+  const pets = asArray(data.pets ?? []).map(readPet);
   const profile = readProfile(data.profile);
 
   check(unique(transactions.map((t) => t.id)));
@@ -120,10 +126,11 @@ export function readGameData(value: unknown): GameData {
   check(unique(stickers.map((s) => s.picture)));
   check(unique(princesses.map((p) => p.princessId)));
   check(unique(questDays.map((q) => q.day)));
+  check(unique(pets.map((p) => p.egg)));
   check(transactions.reduce((sum, t) => sum + t.amount, 0) === profile.stars);
   check(unlocked.some((u) => u.creatureId === profile.currentCreatureId));
   const settings = readSettings(data.settings);
-  return { profile, settings, transactions, evolutions, unlocked, room, stickers, princesses, questDays };
+  return { profile, settings, transactions, evolutions, unlocked, room, stickers, princesses, questDays, pets };
 }
 
 function check(condition: boolean): asserts condition {
@@ -233,6 +240,15 @@ function readPrincess(value: unknown): PrincessRecord {
 function readQuestDay(value: unknown): QuestDay {
   const o = asObject(value);
   return { day: asDate(o.day), princessId: asOneOf(o.princessId, PRINCESSES.map((p) => p.id)) };
+}
+
+function readPet(value: unknown): PetRecord {
+  const o = asObject(value);
+  return {
+    egg: asInteger(o.egg, 1, 10_000),
+    petId: asOneOf(o.petId, PETS.map((p) => p.id)),
+    hatchedAt: asDate(o.hatchedAt),
+  };
 }
 
 function asPercent(value: unknown): number {

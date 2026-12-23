@@ -18,6 +18,22 @@ export const CREATURES: readonly Creature[] = [
     attribute: "STAR",
     stage: 1,
   },
+  {
+    id: "lightning-2",
+    name: "雷霆獸",
+    description: "雷聲隆隆，勇敢保護大家！",
+    attribute: "LIGHTNING",
+    stage: 2,
+    from: "lightning-1",
+  },
+  {
+    id: "starlight-2",
+    name: "星耀獸",
+    description: "閃閃發光，帶著星星飛翔！",
+    attribute: "STAR",
+    stage: 2,
+    from: "starlight-1",
+  },
 ];
 
 /** 取過名字就用名字，否則用型態名稱 */
@@ -40,5 +56,6 @@ export const ATTRIBUTE_NAMES: Record<CreatureAttribute, string> = {
 export const creatureById = (id: string): Creature =>
   CREATURES.find((creature) => creature.id === id) ?? CREATURES[0]!;
 
-export const branchesOf = (stage: number): Creature[] =>
-  CREATURES.filter((creature) => creature.stage === stage);
+/** 這個階段可以變成誰；第二階段以後只能沿著自己的屬性進化 */
+export const branchesOf = (stage: number, fromId?: string): Creature[] =>
+  CREATURES.filter((creature) => creature.stage === stage && (!creature.from || creature.from === fromId));

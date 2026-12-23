@@ -173,14 +173,51 @@ it("公主一天來一位，來了才能換她帶來的洋裝", async () => {
   expect(await repo.load()).toEqual(before);
 });
 
+it("開放第二階段前就存夠星星的，打開 App 時直接可以進化", async () => {
+  await repo.changeStars({ amount: 3, actor: "PARENT" });
+  await repo.updateSettings({ evolutionThresholds: { 1: 3, 2: 3 } });
+  await repo.chooseEvolution("lightning-1");
+  expect((await repo.load()).evolutions).toHaveLength(1);
+  await db.write(async (tx) => tx.clear("evolution_history"));
+  await db.write(async (tx) =>
+    tx.add("evolution_history", { stage: 1, reachedAt: new Date().toISOString(), chosenCreatureId: "lightning-1", chosenAt: new Date().toISOString() }),
+  );
+  expect(await repo.catchUpEvolution()).toBe(true);
+  expect(await repo.catchUpEvolution()).toBe(false);
+  expect(await repo.chooseEvolution("starlight-2")).toBe(false);
+  expect(await repo.chooseEvolution("lightning-2")).toBe(true);
+  expect((await repo.load()).profile).toMatchObject({ currentCreatureId: "lightning-2", evolutionStage: 2 });
+});
+
+it("好習慣做滿天數才能孵蛋，一顆蛋只孵一次，也能備份還原", async () => {
+  let now = new Date(2027, 0, 1, 8);
+  repo = createGameRepository(db, () => ({ id: crypto.randomUUID(), now }));
+  const teeth = { amount: 1, actor: "PARENT", reason: "好習慣：早上刷牙" } as const;
+  for (let d = 1; d <= 4; d++) {
+    now = new Date(2027, 0, d, 8);
+    await repo.changeStars(teeth);
+    await repo.changeStars(teeth);
+  }
+  expect(await repo.hatchEgg()).toBeUndefined();
+  now = new Date(2027, 0, 5, 8);
+  await repo.changeStars(teeth);
+  expect(await repo.hatchEgg()).toMatchObject({ id: "chick" });
+  expect(await repo.hatchEgg()).toBeUndefined();
+
+  const before = await createGameRepository(await open(name)).load();
+  expect(before.pets).toMatchObject([{ egg: 1, petId: "chick" }]);
+  await repo.replaceAll(parseBackup(toBackup(before, now)));
+  expect(await repo.load()).toEqual(before);
+});
+
 it("加入貼紙和公主之前同步過的裝置，補上空的清單", async () => {
-  const { stickers: _s, princesses: _p, questDays: _w, ...older } = newGameData(new Date());
+  const { stickers: _s, princesses: _p, questDays: _w, pets: _e, ...older } = newGameData(new Date());
   await db.write(async (tx) => {
     const state = (await tx.get("sync_state", "child-1"))!;
-    const last = { uid: "u", at: "", saveId: state.saveId, revision: 1, modifiedAt: "", data: older as typeof older & { stickers: []; princesses: []; questDays: [] } };
+    const last = { uid: "u", at: "", saveId: state.saveId, revision: 1, modifiedAt: "", data: older as typeof older & { stickers: []; princesses: []; questDays: []; pets: [] } };
     await tx.put("sync_state", { ...state, last });
   });
-  expect((await repo.readForSync()).state.last?.data).toMatchObject({ stickers: [], princesses: [], questDays: [] });
+  expect((await repo.readForSync()).state.last?.data).toMatchObject({ stickers: [], princesses: [], questDays: [], pets: [] });
 });
 
 describe("備份", () => {

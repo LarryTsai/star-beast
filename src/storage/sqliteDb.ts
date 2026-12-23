@@ -39,6 +39,8 @@ function idOf<T extends TableName>(table: T, row: Tables[T]): string {
       return (row as Tables["princesses"]).princessId;
     case "quest_days":
       return (row as Tables["quest_days"]).day;
+    case "pets":
+      return String((row as Tables["pets"]).egg);
     default:
       return (row as Tables["star_transactions"]).id;
   }

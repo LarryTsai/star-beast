@@ -1,109 +1,120 @@
-import { memo } from "react";
-import { Circle, Defs, G, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
+import { memo, type ReactNode } from "react";
+import { Image, StyleSheet, View, type ImageSourcePropType } from "react-native";
+import Animated from "react-native-reanimated";
+import { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import type { GearId } from "@game/features/creature-system/power";
+import rig from "../../../public/gear/rig.json";
+import { play, useStill } from "../motion";
 import { useGrowth } from "./growth";
 import { SWAY } from "./moves";
-import { Drawing, Joint } from "./Part";
+import { CANVAS, Drawing, Joint, placeAt, type Box } from "./Part";
 
-const STAR = "M0-11 3.2-3.8 11-3 5.2 2.2 6.8 10 0 6-6.8 10-5.2 2.2-11-3-3.2-3.8z";
-const WING = "M104 150C70 156 46 148 36 134c8 1 14 0 18-3-18-2-34-12-40-28 8 4 16 5 22 3C18 96 4 80 2 56c30 10 78 34 102 72z";
+type Piece = keyof typeof rig;
 
-const CENTER: [number, number] = [120, 116];
+const IMAGES: Record<Piece, ImageSourcePropType> = {
+  cape: require("../../../public/gear/cape.webp"),
+  aura: require("../../../public/gear/aura.webp"),
+  guardian: require("../../../public/gear/guardian.webp"),
+  wingL: require("../../../public/gear/wingL.webp"),
+  wingR: require("../../../public/gear/wingR.webp"),
+};
 
-/** 畫在身體後面，並跟著整體動作移動 */
+const boxOf = (piece: Piece) => rig[piece].box as Box;
+const pivotOf = (piece: Piece) => rig[piece].pivot as [number, number];
+
+const Picture = ({ piece }: { piece: Piece }) => (
+  <View style={placeAt(boxOf(piece))}>
+    <Image source={IMAGES[piece]} fadeDuration={0} accessibilityIgnoresInvertColors resizeMode="stretch" style={styles.fill} />
+  </View>
+);
+
+/** 以某一點為中心放大，不會動；升級用 */
+function Grown({ pivot: [x, y], scale, children }: { pivot: [number, number]; scale: number; children: ReactNode }) {
+  if (scale === 1) return <>{children}</>;
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFill,
+        { transformOrigin: `${(x / CANVAS.width) * 100}% ${(y / CANVAS.height) * 100}%`, transform: [{ scale }] },
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** 守護星星繞著身體轉；每一顆反方向轉回來，臉才一直是正的 */
+function Guardians({ count }: { count: number }) {
+  const still = useStill();
+  const [cx, cy] = pivotOf("guardian");
+  const [, y, w, h] = boxOf("guardian");
+  const radius = cy - (y + h / 2);
+  return (
+    <Joint pivot={[cx, cy]} move={SWAY.guardians}>
+      {Array.from({ length: count }, (_, i) => {
+        const angle = (i * 2 * Math.PI) / count;
+        const left = cx + radius * Math.sin(angle) - w / 2;
+        const top = cy - radius * Math.cos(angle) - h / 2;
+        return (
+          <Animated.View
+            key={i}
+            style={[placeAt([left, top, w, h]), { transformOrigin: "50% 50%" }, still ? undefined : play(SWAY.guardiansBack)]}
+          >
+            <Image source={IMAGES.guardian} fadeDuration={0} accessibilityIgnoresInvertColors resizeMode="stretch" style={styles.fill} />
+          </Animated.View>
+        );
+      })}
+    </Joint>
+  );
+}
+
+/** 畫在身體後面，並跟著整體動作移動；由後到前是光環、翅膀、披風、守護星星 */
 export const Gear = memo(function Gear({ worn }: { worn: readonly GearId[] }) {
   const { grade } = useGrowth();
-  // 升級時光環往外擴、翅膀以根部為中心放大
-  const glow = grade * 16;
-  const span = 1 + grade * 0.12;
-  const wingBox = (x: number, pivot: [number, number]): [number, number, number, number] => [
-    pivot[0] - (pivot[0] - x) * span,
-    pivot[1] - (pivot[1] - 52) * span,
-    108 * span,
-    106 * span,
-  ];
-  const grow = ([x, y]: [number, number]) => `translate(${x} ${y}) scale(${span}) translate(${-x} ${-y})`;
+  // 升級時光環變大變亮、翅膀以根部為中心放大、星星變多、披風稍微變大
+  const [ax, ay] = pivotOf("aura");
+  const glow = 70 + grade * 12;
   return (
     <>
       {worn.includes("aura") && (
-        <Joint pivot={CENTER} move={SWAY.aura}>
-          <Drawing box={[-glow, -4 - glow, 240 + 2 * glow, 240 + 2 * glow]}>
-            <Defs>
-              <RadialGradient id="aura" cx="120" cy="116" r={120 + glow} gradientUnits="userSpaceOnUse">
-                <Stop offset="0.45" stopColor="#fff0a0" stopOpacity={0.75 + grade * 0.08} />
-                <Stop offset="0.8" stopColor="#ffc94d" stopOpacity="0.28" />
-                <Stop offset="1" stopColor="#ffc94d" stopOpacity="0" />
-              </RadialGradient>
-            </Defs>
-            <Circle cx="120" cy="116" r={120 + glow} fill="url(#aura)" />
-          </Drawing>
+        <Joint pivot={pivotOf("aura")} move={SWAY.aura}>
+          <Grown pivot={pivotOf("aura")} scale={1 + grade * 0.1}>
+            <Drawing box={[ax - glow, ay - glow, glow * 2, glow * 2]}>
+              <Defs>
+                <RadialGradient id="aura" cx={ax} cy={ay} r={glow} gradientUnits="userSpaceOnUse">
+                  <Stop offset="0.3" stopColor="#fff0a0" stopOpacity={0.5 + grade * 0.12} />
+                  <Stop offset="1" stopColor="#ffc94d" stopOpacity="0" />
+                </RadialGradient>
+              </Defs>
+              <Circle cx={ax} cy={ay} r={glow} fill="url(#aura)" />
+            </Drawing>
+            <View style={[StyleSheet.absoluteFill, { opacity: Math.min(1, 0.82 + grade * 0.06) }]}>
+              <Picture piece="aura" />
+            </View>
+          </Grown>
         </Joint>
       )}
-      {worn.includes("guardians") && (
-        <Joint pivot={CENTER} move={SWAY.guardians}>
-          <Drawing box={[0, -8, 240, 240]}>
-            <G fill="#ffe27a" stroke="#f0a82e" strokeWidth="1.5" strokeLinejoin="round">
-              {Array.from({ length: 3 + grade }, (_, i) => (i * 360) / (3 + grade)).map((angle) => (
-                <Path key={angle} d={STAR} transform={`rotate(${angle} 120 116) translate(120 6)`} />
-              ))}
-            </G>
-          </Drawing>
-        </Joint>
-      )}
-      {worn.includes("wings") && (
-        <>
-          <Joint pivot={[104, 140]} move={SWAY.wingLeft}>
-            <Drawing box={wingBox(0, [104, 140])}>
-              <G transform={grow([104, 140])}>
-                <Wing />
-              </G>
-            </Drawing>
+      {worn.includes("wings") &&
+        (["wingL", "wingR"] as const).map((piece) => (
+          <Joint key={piece} pivot={pivotOf(piece)} move={piece === "wingL" ? SWAY.wingLeft : SWAY.wingRight}>
+            <Grown pivot={pivotOf(piece)} scale={1 + grade * 0.12}>
+              <Picture piece={piece} />
+            </Grown>
           </Joint>
-          <Joint pivot={[136, 140]} move={SWAY.wingRight}>
-            <Drawing box={wingBox(132, [136, 140])}>
-              <G transform={grow([136, 140])}>
-                <G transform="translate(240 0) scale(-1 1)">
-                  <Wing />
-                </G>
-              </G>
-            </Drawing>
-          </Joint>
-        </>
-      )}
+        ))}
       {worn.includes("cape") && (
-        <Joint pivot={[120, 132]} move={SWAY.cape}>
-          <Drawing box={[36, 126, 168, 78]}>
-            <Defs>
-              <LinearGradient id="cape" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor="#ff6f87" />
-                <Stop offset="1" stopColor="#c92f5c" />
-              </LinearGradient>
-            </Defs>
-            <Path
-              d="M98 130C82 150 58 176 42 196c10 8 20 8 28 1 8 8 18 9 26 1 8 8 18 9 24 2 6 7 16 6 24-2 8 8 18 7 26-1 8 7 18 7 28-1-16-20-40-46-56-66z"
-              fill="url(#cape)"
-              stroke={grade >= 2 ? "#ffd34d" : "#8d1f45"}
-              strokeWidth={grade >= 2 ? 4 : 2}
-              strokeLinejoin="round"
-            />
-            <Path d="M94 148c-8 16-16 30-24 46M146 148c8 16 16 30 24 46" fill="none" stroke="#a82850" strokeWidth="2" strokeLinecap="round" />
-          </Drawing>
+        <Joint pivot={pivotOf("cape")} move={SWAY.cape}>
+          <Grown pivot={pivotOf("cape")} scale={grade >= 2 ? 1.06 : 1}>
+            <Picture piece="cape" />
+          </Grown>
         </Joint>
       )}
+      {worn.includes("guardians") && <Guardians count={3 + grade} />}
     </>
   );
 });
 
-function Wing() {
-  return (
-    <>
-      <Defs>
-        <LinearGradient id="wing" x1="1" y1="1" x2="0" y2="0">
-          <Stop offset="0" stopColor="#ffffff" />
-          <Stop offset="1" stopColor="#a9dcff" />
-        </LinearGradient>
-      </Defs>
-      <Path d={WING} fill="url(#wing)" stroke="#5aa7dc" strokeWidth="2.5" strokeLinejoin="round" />
-    </>
-  );
-}
+const styles = StyleSheet.create({
+  fill: { width: "100%", height: "100%" },
+});

@@ -14,6 +14,7 @@ import { useAudio } from "../ui/ui";
 
 interface Guest {
   attribute?: CreatureAttribute;
+  stage?: number;
   worn?: readonly GearId[];
 }
 
@@ -77,8 +78,8 @@ export function VisitScene({ width, event, host, guest, stay, special }: Props) 
     moving && !stay
       ? { animationName, animationDuration: event.durationMs, animationTimingFunction: "ease-in-out" as const, animationFillMode: "both" as const }
       : undefined;
-  const actor = ({ attribute, worn }: Guest, action?: ActionId) => (
-    <Creature width={half} attribute={attribute} worn={worn} action={action} repeat={{ delayMs: travel }} />
+  const actor = ({ attribute, stage, worn }: Guest, action?: ActionId) => (
+    <Creature width={half} attribute={attribute} stage={stage} worn={worn} action={action} repeat={{ delayMs: travel }} />
   );
 
   return (

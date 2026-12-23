@@ -99,9 +99,12 @@ describe("進化門檻", () => {
 
   it("差一顆時不觸發", () => expect(parent(fresh(18), 1).evolutions).toEqual([]));
 
-  it("MVP 不觸發第二階段", () => {
+  it("第一階段達標後，50 顆觸發第二階段；還沒開放的第三階段不觸發", () => {
     expect(parent(parent(fresh(18), 3), 3).evolutions).toHaveLength(1);
-    const s = { ...fresh(49), evolutions: [{ stage: 1, reachedAt: "" }] };
-    expect(parent(s, 3).evolutions).toHaveLength(1);
+    const s = { ...fresh(48), evolutions: [{ stage: 1, reachedAt: "" }] };
+    expect(parent(s, 1).evolutions).toHaveLength(1);
+    expect(parent(s, 3).evolutions.map((e) => e.stage)).toEqual([1, 2]);
+    const all = { ...fresh(99), evolutions: [{ stage: 1, reachedAt: "" }, { stage: 2, reachedAt: "" }] };
+    expect(parent(all, 3).evolutions).toHaveLength(2);
   });
 });

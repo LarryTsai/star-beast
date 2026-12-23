@@ -24,6 +24,7 @@ import { Button, Page, T, useAudio } from "../ui/ui";
 import { FindGame } from "./FindGame";
 import { RoomBackdrop, type Scenery } from "./RoomBackdrop";
 import { ToyLayer } from "./ToyLayer";
+import { RoomPets } from "../pets/RoomPets";
 
 interface Props {
   game: Game;
@@ -238,7 +239,7 @@ function MyRoom({ game, me, worn, places, nextWord, onFind, onCloset }: RoomProp
                   walk.style,
                 ]}
               >
-                <Creature width={width} attribute={magic.look} action={behavior.action} run={behavior.run} worn={worn} />
+                <Creature width={width} attribute={magic.look} stage={magic.look === me.attribute ? me.stage : 1} action={behavior.action} run={behavior.run} worn={worn} />
                 {/* 只有身體可以摸，兩旁空白的地方留給後面的玩具 */}
                 <Pressable
                   style={styles.body}
@@ -266,6 +267,17 @@ function MyRoom({ game, me, worn, places, nextWord, onFind, onCloset }: RoomProp
                   }}
                 />
               ))}
+            {size.width > 0 && (
+              <RoomPets
+                pets={game.snapshot.pets}
+                room={size}
+                onTalk={(said) => {
+                  setLine(said);
+                  audio.play("tap");
+                  audio.speak(said, true);
+                }}
+              />
+            )}
           </ToyLayer>
           <MagicShow showing={magic.showing} />
           <Bubble line={line} />

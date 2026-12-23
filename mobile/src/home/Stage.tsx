@@ -25,6 +25,8 @@ const depthOf = (y: number) => Math.round(1000 + y);
 
 type Props = Pick<CreatureControl, "behavior" | "speech" | "visit" | "touch" | "stroll" | "join"> & {
   attribute?: CreatureAttribute;
+  /** 第幾次進化的樣子 */
+  stage: number;
   power: Power;
   /** 還沒取名時為空字串 */
   petName: string;
@@ -52,6 +54,7 @@ const HEART = css.keyframes({
 
 export function Stage({
   attribute,
+  stage,
   power,
   petName,
   onRename,
@@ -207,7 +210,7 @@ export function Stage({
             <VisitScene
               width={together}
               event={visit.event}
-              host={{ attribute, worn: power.worn }}
+              host={{ attribute, stage, worn: power.worn }}
               guest={{ attribute: visit.visitor.attribute }}
               special={visit.special}
             />
@@ -217,6 +220,7 @@ export function Stage({
                 <Creature
                   width={alone}
                   attribute={attribute}
+                  stage={stage}
                   action={behavior.action}
                   run={behavior.run}
                   worn={power.worn}

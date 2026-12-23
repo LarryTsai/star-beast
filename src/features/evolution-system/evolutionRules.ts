@@ -20,7 +20,7 @@ export function chooseBranch(
   now: Date,
 ): EvolutionChange | undefined {
   const pending = pendingEvolution(evolutions);
-  if (!pending || !branchesOf(pending.stage).some((c) => c.id === creatureId)) return undefined;
+  if (!pending || !branchesOf(pending.stage, profile.currentCreatureId).some((c) => c.id === creatureId)) return undefined;
   return {
     profile: { ...profile, currentCreatureId: creatureId, evolutionStage: pending.stage },
     evolution: { ...pending, chosenCreatureId: creatureId, chosenAt: now.toISOString() },

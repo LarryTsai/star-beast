@@ -69,6 +69,8 @@ export interface CreatureControl {
   endEvolution(evolved: boolean): void;
   /** 叫節日客人馬上來玩；正在忙時回傳 false */
   callGuest(): boolean;
+  /** 孩子點了星星蛋，小星獸說說蛋的近況 */
+  talkAboutEgg(pool: LinePool): void;
 }
 
 export function useCreature(options: CreatureOptions): CreatureControl {
@@ -231,6 +233,13 @@ export function useCreature(options: CreatureOptions): CreatureControl {
       welcomeGuest(arrival);
       return true;
     },
+    talkAboutEgg(pool) {
+      // 和摸摸牠一樣：正在回應星星或接待訪客時不搶話
+      const action = asleep ? "yawn" : "feetJump";
+      if (start(behavior, action, 0) === behavior) return;
+      play(action);
+      say(pool, true);
+    },
     stroll() {
       setBehavior((current) => request(current, "walk"));
     },
@@ -245,7 +254,7 @@ export function useCreature(options: CreatureOptions): CreatureControl {
       play(action);
       say(asleep ? "night" : actionSpec(action).lines!, false);
     },
-    onStarNews({ outcome, starsToEvolve, giftReached, toyReached, powerUp, habit, readyForBed }) {
+    onStarNews({ outcome, starsToEvolve, giftReached, toyReached, powerUp, habit, readyForBed, egg }) {
       if (!outcome.ok) {
         if (outcome.rejection !== "DAILY_LIMIT") return;
         play("headPat");
@@ -281,11 +290,20 @@ export function useCreature(options: CreatureOptions): CreatureControl {
                     ? "almostEvolve"
                     : "add";
       say(pool, true);
-      // 睡前的事都做完了，稱讚完再說晚安
-      if (readyForBed && (dayPart === "evening" || dayPart === "bedtime" || asleep)) {
-        clearTimeout(goodnightTimer.current);
-        goodnightTimer.current = setTimeout(() => say("goodnight", true), SPEECH_MS);
-      }
+      // 稱讚完再說蛋的事，最後才說晚安
+      const after: LinePool[] = [];
+      if (egg) after.push(egg === "ready" ? "eggReady" : "eggGrew");
+      if (readyForBed && (dayPart === "evening" || dayPart === "bedtime" || asleep)) after.push("goodnight");
+      clearTimeout(goodnightTimer.current);
+      const sayNext = (index: number) => {
+        const next = after[index];
+        if (!next) return;
+        goodnightTimer.current = setTimeout(() => {
+          say(next, true);
+          sayNext(index + 1);
+        }, SPEECH_MS);
+      };
+      sayNext(0);
       setFlight((current) => ({ id: current.id + 1, count: transaction.amount }));
     },
     onSaveFailed() {

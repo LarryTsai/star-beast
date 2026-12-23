@@ -4,8 +4,8 @@ import type { DayClock, GameProfile, GameSettings, NumberRange } from "../types/
 export const CHILD_ID = "child-1";
 export const STARTER_CREATURE_ID = "starter";
 
-/** MVP 只開放第一次進化，後續階段開放時調高 */
-export const MAX_OPEN_STAGE = 1;
+/** 已經開放到第幾次進化；新階段的圖和規則做好後調高 */
+export const MAX_OPEN_STAGE = 2;
 
 export const PET_NAME_MAX = 8;
 

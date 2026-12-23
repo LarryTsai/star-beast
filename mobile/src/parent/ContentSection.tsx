@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import { CREATURES, VISITORS } from "@game/features/creature-system/creatures";
+import { creatureById, CREATURES, VISITORS } from "@game/features/creature-system/creatures";
 import { PRINCESSES } from "@game/features/princesses/princesses";
 import { festivalCalendar, FESTIVAL_NAMES, type FestivalDates } from "@game/features/season/calendar";
 import type { SeasonId } from "@game/features/season/seasons";
@@ -69,7 +69,13 @@ export function ContentSection({ snapshot }: { snapshot: GameSnapshot }) {
           <Item
             key={creature.id}
             name={creature.name}
-            note={creature.stage === 0 ? creature.description : `第 ${creature.stage} 次進化可以選，${creature.description}`}
+            note={
+              creature.stage === 0
+                ? creature.description
+                : creature.from
+                  ? `${creatureById(creature.from).name}第 ${creature.stage} 次進化會變成牠，${creature.description}`
+                  : `第 ${creature.stage} 次進化可以選，${creature.description}`
+            }
             status={creature.id === snapshot.profile.currentCreatureId ? "現在的樣子" : met.has(creature.id) ? "變過了" : "還沒變過"}
             done={met.has(creature.id)}
           />

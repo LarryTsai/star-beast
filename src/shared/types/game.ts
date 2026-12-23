@@ -8,6 +8,8 @@ export interface Creature {
   /** 初始幼年精靈無屬性 */
   attribute?: CreatureAttribute;
   stage: number;
+  /** 由哪個型態進化而來；沒寫的是分岔點，上一階段誰都能選 */
+  from?: string;
 }
 
 export interface GameProfile {
@@ -87,6 +89,13 @@ export interface QuestDay {
   /** 當地日期，例如 2026-12-16；兩台裝置同一天都完成也只算一次 */
   day: string;
   princessId: string;
+}
+
+/** 星星蛋孵出來的小寵物；egg 是第幾顆蛋，兩台裝置孵同一顆只算一次 */
+export interface PetRecord {
+  egg: number;
+  petId: string;
+  hatchedAt: string;
 }
 
 /** 家長準備的真實禮物，累計星星達標後可以領 */

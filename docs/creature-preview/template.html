@@ -39,7 +39,7 @@
 const CHARACTERS = /*CHARACTERS*/;
 let who = "starter", RIG, IMAGES, glow, hasWings;
 const pickButtons = [];
-for (const [id, label] of [["starter", "小星獸"], ["lightning", "雷光獸"], ["starlight", "星光獸"], ["forest", "葉葉獸"], ["water", "泡泡獸"]]) {
+for (const [id, label] of [["starter", "小星獸"], ["lightning", "雷光獸"], ["starlight", "星光獸"], ["forest", "葉葉獸"], ["water", "泡泡獸"], ["lightning-2", "雷霆獸"], ["starlight-2", "星耀獸"]]) {
   if (!CHARACTERS[id]) continue;
   const b = document.createElement("button");
   b.textContent = label; b.dataset.id = id;

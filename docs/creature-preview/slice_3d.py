@@ -34,11 +34,35 @@ src = lambda code: SRC / f"Gemini_Generated_Image_{code}.jpeg"
 HEAD = [(160, 130), (704, 130), (680, 400), (670, 470), (650, 540), (600, 585), (530, 608), (432, 616),
         (335, 608), (265, 585), (215, 540), (195, 470), (185, 400)]
 EAR_L = [(160, 130), (360, 130), (350, 262), (300, 290), (255, 330), (225, 390), (200, 430), (160, 440)]
-EAR_R = [(865 - x, y) for x, y in EAR_L]
 # 內側沿著腋下的接縫；切進身體的話，抬手時身體會缺一角
 ARM_L = [(350, 645), (335, 612), (290, 618), (240, 662), (195, 706), (178, 760), (198, 808), (282, 808),
          (305, 765), (321, 744), (336, 700)]
-ARM_R = [(865 - x, y) for x, y in ARM_L]
+BODY = [(325, 598), (545, 598), (585, 880), (575, 1012), (290, 1012), (282, 880)]
+
+# 第二階段：個子較高，縮小一點才放得進同一張畫布；遊戲裡再放大顯示
+TALL = {
+    # 眨眼換掉的範圍：中間到鼻子上緣為止，兩側到大笑的嘴角上面為止
+    "nose_top": 478,
+    "eye_bottom": 518,
+    "scale": 1.30,
+    "feet": 1047,
+    "head": [(130, 70), (734, 70), (734, 430), (672, 470), (655, 520), (632, 546), (590, 574), (535, 597), (432, 608),
+             (330, 597), (275, 574), (233, 546), (210, 520), (193, 470), (130, 430)],
+    "ear": [(130, 70), (330, 70), (372, 250), (318, 300), (275, 335), (250, 380), (238, 432), (130, 440)],
+    "ear_pivot": (290, 330),
+    # 手臂從護肩下面開始，護肩跟著身體
+    "arm": [(245, 684), (285, 692), (330, 684), (336, 700), (325, 735), (301, 766), (290, 790), (262, 874),
+            (184, 874), (168, 853), (168, 812), (183, 782), (184, 768), (212, 700), (228, 690)],
+    # 右手擋住的那段尾巴，手移開時要看得到
+    "tail_under": [(572, 835), (615, 842), (650, 836), (672, 812), (690, 762), (702, 762), (702, 915), (572, 915)],
+    "neck": 125,
+    "joint": {"wingL": 48, "wingR": 48},
+    "tail_zone": (572, 740, 930),
+    "pivots": {"armL": (305, 690), "armR": (560, 690), "body": (432, 1047), "head": (432, 605),
+               "tail": (578, 870), "tailStar": (578, 870), "wingL": (290, 620), "wingR": (575, 620)},
+    "tail_color": "gold",
+    "belly_color": "gold",
+}
 
 CHARACTERS = {
     "starter": {
@@ -86,6 +110,27 @@ CHARACTERS = {
         "ear": [(90, 130), (320, 130), (332, 288), (290, 318), (258, 360), (240, 425), (90, 430)],
         "ear_pivot": (283, 350),
     },
+    "lightning-2": {
+        **TALL,
+        "base": "bd6a87f7410f0a64",
+        "faces": ["dadbbf3d410922c5", "8a26bf2d784c0270", "bccd79ab2fc24eff", "5ab28044ffca1df9"],
+        "crown": ("gold", (280, 212, 585, 378)),
+        "tail_star": (675, 585, 820, 815),
+        "belly": (378, 728, 485, 862),
+        "body": [(222, 560), (642, 560), (642, 695), (545, 700), (592, 880), (600, 1055), (264, 1055), (272, 880),
+                 (320, 700), (222, 695)],
+    },
+    "starlight-2": {
+        **TALL,
+        "base": "e4d17795fbb8b8d7",
+        "faces": ["6ce207bd808f6aaf", "6bf1ccce03110ac7", "bd44a08832c927a6", "bcd29a077ba541eb"],
+        "crown": ("gold", (312, 222, 558, 372)),
+        "tail_star": (695, 675, 832, 815),
+        "belly": (380, 742, 482, 842),
+        "body": [(272, 594), (593, 594), (605, 615), (627, 640), (629, 665), (619, 672), (619, 702), (545, 702), (592, 880),
+                 (600, 1055), (264, 1055), (272, 880), (320, 702), (246, 702), (246, 672), (236, 665), (238, 640), (260, 615)],
+        "wings": True,
+    },
 }
 # 依顏色挑出額頭、尾巴和肚子上的裝飾
 COLORS = {
@@ -94,6 +139,7 @@ COLORS = {
     "orange": lambda r, g, b: (r - b > 70) & (r - g > 45),
     "darkgreen": lambda r, g, b: r < 85,
     "deepblue": lambda r, g, b: b - g > 35,
+    "gold": lambda r, g, b: (r - b > 60) & (r - g < 72) & (r > 120),
     "coral": lambda r, g, b: r - g > 45,
 }
 
@@ -178,6 +224,8 @@ def slice_character(name, cfg):
     img = load(src(cfg["base"]))
     H, W, _ = img.shape
     size = (W, H)
+    scale = cfg.get("scale", SCALE)
+    shift = (547 - 432 * scale, 1265 - cfg.get("feet", 1005) * scale)
     yy, xx = np.mgrid[:H, :W]
     bg, dist = background(img)
     if "ear" in cfg:  # 這兩隻的眼白接近純白，不能當成背景
@@ -191,7 +239,12 @@ def slice_character(name, cfg):
         return box(*zone, img.shape[:2]) & COLORS[name](*np.moveaxis(img, 2, 0)) & fg
 
     crown = colored(*cfg["crown"])
-    crown = biggest(nd.binary_fill_holes(nd.binary_opening(crown, iterations=2)))
+    crown = nd.binary_fill_holes(nd.binary_opening(crown, iterations=2))
+    if "feet" not in cfg:
+        crown = biggest(crown)
+    else:  # 頭冠旁的小裝飾不一定連在一起，只去掉小雜點
+        lab, n = nd.label(crown)
+        crown = np.isin(lab, 1 + np.flatnonzero(nd.sum(crown, lab, range(1, n + 1)) > 300))
     crown = nd.binary_dilation(crown, iterations=2) & fg
 
     tip = colored(cfg.get("tail_color", "yellow"), cfg["tail_star"])
@@ -203,17 +256,20 @@ def slice_character(name, cfg):
     ear = cfg.get("ear", EAR_L)
     ear_l = fg & polygon(ear, size)
     ear_r = fg & polygon([(865 - x, y) for x, y in ear], size)
-    head_all = (fg & polygon(HEAD, size)) | ear_l | ear_r
+    head_all = (fg & polygon(cfg.get("head", HEAD), size)) | ear_l | ear_r
     ear_l, ear_r = ear_l & head_all, ear_r & head_all
     pivots = dict(PIVOT)
+    pivots.update(cfg.get("pivots", {}))
     if "ear_pivot" in cfg:
         x, y = cfg["ear_pivot"]
         pivots.update(earL=(x, y), earR=(865 - x, y))
-    arm_l = fg & ~head_all & polygon(ARM_L, size)
-    arm_r = fg & ~head_all & polygon(ARM_R, size)
-    tail = fg & (xx > 572) & (yy > 760) & ~tip & ~arm_r
+    arm = cfg.get("arm", ARM_L)
+    arm_l = fg & ~head_all & polygon(arm, size)
+    arm_r = fg & ~head_all & polygon([(865 - x, y) for x, y in arm], size) & ~tip
+    tx, ty0, ty1 = cfg.get("tail_zone", (572, 760, H))
+    tail = fg & (xx > tx) & (yy > ty0) & (yy < ty1) & ~tip & ~arm_r
     wing_zone = (yy > 390) & (yy < 705)
-    body_zone = polygon([(325, 598), (545, 598), (585, 880), (575, 1012), (290, 1012), (282, 880)], size)
+    body_zone = polygon(cfg.get("body", BODY), size)
     body = fg & body_zone & ~head_all & ~arm_l & ~arm_r & ~tail
     parts = {
         "tail": tail, "tailStar": tip, "armL": arm_l, "armR": arm_r, "body": body,
@@ -235,7 +291,7 @@ def slice_character(name, cfg):
     rig = {"width": CANVAS[0], "height": CANVAS[1], "layers": {}}
 
     def save(layer, rgb, a, pivot):
-        rgba = to_canvas(rgb, a)
+        rgba = to_canvas(rgb, a, scale, shift)
         ys, xs = np.where(rgba[..., 3] > 1)
         if len(xs):
             x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
@@ -243,7 +299,7 @@ def slice_character(name, cfg):
             x0, y0, x1, y1 = 0, 0, 2, 2
         layer_im = Image.fromarray(rgba[y0:y1, x0:x1], "RGBA")
         write_atomic(folder / f"{layer}.webp", lambda t: layer_im.save(t, format="WEBP", quality=90, method=6))
-        rig["layers"][layer] = {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0, "pivot": canvas_point(pivot)}
+        rig["layers"][layer] = {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0, "pivot": canvas_point(pivot, scale, shift)}
 
     # 背景換成最近的角色顏色，縮放時外緣才不會混到白色
     _, (fy, fx) = nd.distance_transform_edt(bg, return_indices=True)
@@ -260,13 +316,17 @@ def slice_character(name, cfg):
             dist_to, (sy, sx) = nd.distance_transform_edt(~clean, return_indices=True)
             hidden = cover & (dist_to < REACH[n]) & (depth > 3)
             if n in JOINT:  # 手臂、尾巴、翅膀只補關節附近，轉動時才不會從旁邊露出補色
-                (px, py), radius = PIVOT[n], JOINT[n]
+                (px, py), radius = pivots[n], cfg.get("joint", {}).get(n, JOINT[n])
                 hidden &= (xx - px) ** 2 + (yy - py) ** 2 < radius**2
+            if n == "body" and "neck" in cfg:  # 只補脖子附近，歪頭時才不會從旁邊露出來
+                hidden &= (np.abs(xx - 432) < cfg["neck"]) | (yy > 620)
+            if n == "tail" and "tail_under" in cfg:
+                hidden |= cover & (depth > 3) & polygon(cfg["tail_under"], size)
             far = hidden & (nd.distance_transform_edt(~mask) > 4)
             rgb[far] = img[sy, sx][far]
             a = np.where(hidden, 1.0, a)
         save(n, rgb, a, pivots[n])
-    save("bellyStar", solid, nd.gaussian_filter(belly.astype(float), 0.8), PIVOT["bellyStar"])
+    save("bellyStar", solid, nd.gaussian_filter(belly.astype(float), 0.8), pivots["bellyStar"])
 
     # 表情：只換有改變的眼睛、眉毛和嘴巴，周圍底色校正到和本體一致
     face_zone = (head_all & ~ear_l & ~ear_r & ~crown & (yy > 320)) | (fg & box(350, 480, 515, 640, img.shape[:2]))
@@ -287,13 +347,13 @@ def slice_character(name, cfg):
         laugh, laugh_changed = faces["faceLaugh"]
         # 眨眼：大笑的眼睛配原本的嘴巴
         # 眼睛下緣比鼻子低，兩側要多蓋一點，但避開中間的鼻子和嘴巴
-        eyes_only = laugh_changed & ((yy < 500) | ((yy < 540) & (np.abs(xx - 432) > 52)))
+        eyes_only = laugh_changed & ((yy < cfg.get("nose_top", 500)) | ((yy < cfg.get("eye_bottom", 540)) & (np.abs(xx - 432) > 52)))
         faces = {"faceBlink": (laugh, eyes_only), **faces}
     else:
         faces = dict.fromkeys(("faceBlink", *FACE_FILES), (solid, np.zeros((H, W), bool)))
     for n, (rgb, changed) in faces.items():
         rgb = np.where(bg[..., None], solid, rgb)
-        save(n, rgb, nd.gaussian_filter(changed.astype(float), 3), PIVOT["head"])
+        save(n, rgb, nd.gaussian_filter(changed.astype(float), 3), pivots["head"])
 
     write_atomic(folder / "rig.json", lambda t: t.write_text(json.dumps(rig, indent=2), encoding="utf-8"))
     return rig

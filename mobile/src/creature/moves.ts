@@ -221,10 +221,15 @@ export const SWAY = {
   ),
   aura: motion({ 0: { scale: 0.94, opacity: 0.7 }, 100: { scale: 1.04 } }, { ms: 2400, ...endless }),
   guardians: motion({ 0: { rotate: 0 }, 100: { rotate: 360 } }, { ms: 14_000, times: "infinite", curve: "linear" }),
+  /** 每顆守護星星和整圈同速反轉，臉保持正向 */
+  guardiansBack: motion({ 0: { rotate: 0 }, 100: { rotate: -360 } }, { ms: 14_000, times: "infinite", curve: "linear" }),
   wingLeft: motion({ 0: { rotate: -4 }, 100: { rotate: 7 } }, { ms: 1800, ...endless }),
   /** 星光獸背上的翅膀，正數往外張 */
   flapLeft: motion({ 0: { rotate: -6 }, 100: { rotate: 6 } }, { ms: 700, ...endless }),
   flapRight: motion({ 0: { rotate: 6 }, 100: { rotate: -6 } }, { ms: 700, ...endless }),
+  /** 星耀獸的大翅膀：往下 6 度，往上只到 2 度 */
+  softFlapLeft: motion({ 0: { rotate: -6 }, 100: { rotate: 2 } }, { ms: 900, ...endless }),
+  softFlapRight: motion({ 0: { rotate: 6 }, 100: { rotate: -2 } }, { ms: 900, ...endless }),
   wingRight: motion({ 0: { rotate: 4 }, 100: { rotate: -7 } }, { ms: 1800, ...endless }),
   cape: motion({ 0: { rotate: -1.5 }, 100: { rotate: 1.5, scaleY: 1.02 } }, { ms: 2100, ...endless }),
 };

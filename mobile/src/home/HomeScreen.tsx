@@ -16,6 +16,7 @@ import { stickerProgress } from "@game/features/stickers/stickers";
 import type { Game } from "@game/features/star-system/useGame";
 import type { GameSnapshot } from "@game/storage/repositories/gameRepository";
 import { MagicShow, SpellTray } from "../magic/Magic";
+import { EggCorner } from "../pets/EggCorner";
 import { useMagic } from "../magic/useMagic";
 import { motion, play, useStill } from "../motion";
 import { Door } from "../princess/Door";
@@ -36,7 +37,7 @@ import { StarCounter } from "./StarCounter";
 
 export type HomeRequest =
   | { kind: "add"; amount: number }
-  | { kind: "subtract" | "enter" | "evolve" | "name" | "full" | "sticker" }
+  | { kind: "subtract" | "enter" | "evolve" | "name" | "full" | "sticker" | "egg" }
   | { kind: "princess"; princess: Princess }
   | { kind: "toy"; toy: Toy };
 
@@ -86,6 +87,8 @@ export function HomeScreen({ game, creature, dayPart, onOpen, onGo, onStickerBoo
   const habits = chosenHabits(settings.habits);
   const habitsDone = habitsDoneOn(snapshot.transactions, now);
   const habitsLeft = habits.filter((habit) => !habitsDone.has(habit.id)).length;
+  // 左下角已經有門、禮物或貼紙時，星星蛋往上放
+  const cornerTaken = knocking !== undefined || waiting.length > 0 || packs > 0 || questWaits;
   // 天黑後背景變暗；睡覺時間掛上月亮
   const dark = dayPart === "night" ? 0.62 : dayPart === "bedtime" ? 0.32 : 0;
   const starIcon = useRef<ComponentRef<typeof View>>(null);
@@ -115,6 +118,8 @@ export function HomeScreen({ game, creature, dayPart, onOpen, onGo, onStickerBoo
     <Stage
       {...creature}
       attribute={magic.look}
+      // 唸咒語變成別的樣子時，用那個屬性的第一階段
+      stage={magic.look === form.attribute ? form.stage : 1}
       power={powerOf(collected)}
       petName={settings.petName}
       onRename={() => onOpen({ kind: "name" })}
@@ -132,6 +137,17 @@ export function HomeScreen({ game, creature, dayPart, onOpen, onGo, onStickerBoo
         </T>
       )}
       <MagicShow showing={magic.showing} />
+      {/* 有好習慣卡，蛋才長得大 */}
+      {(habits.length > 0 || snapshot.pets.length > 0) && (
+        <View style={[styles.eggCorner, { bottom: cornerTaken ? 112 : 10 }]} pointerEvents="box-none">
+          <EggCorner
+            snapshot={snapshot}
+            size={shortLandscape ? 48 : 66}
+            onHatch={() => onOpen({ kind: "egg" })}
+            onTalk={creature.talkAboutEgg}
+          />
+        </View>
+      )}
       {guestCall && (
         <Pressable
           accessibilityRole="button"
@@ -514,6 +530,7 @@ const styles = StyleSheet.create({
   homeGate: { position: "absolute", top: 10, right: 10, borderColor: "#fff" },
   wand: { position: "absolute", right: 8, bottom: 8, minHeight: 58, paddingVertical: 2, paddingHorizontal: 10, borderRadius: 20, borderColor: "#fff" },
   giftDrop: { position: "absolute", left: 8, bottom: 8, padding: 6 },
+  eggCorner: { position: "absolute", left: 10 },
   guestCall: {
     position: "absolute",
     right: 8,

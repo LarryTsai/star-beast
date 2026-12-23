@@ -8,6 +8,7 @@ import { childStarsLeft, findUndoable, nextMilestone, reversedIds } from "@game/
 import type { Game } from "@game/features/star-system/useGame";
 import { BEDTIME_SOON_MINUTES, clockText } from "@game/features/habits/dayParts";
 import { HABIT_LIMIT, HABITS } from "@game/features/habits/habits";
+import { EGG_DAYS } from "@game/features/pets/pets";
 import {
   AWAKE_AT_LEAST,
   CLOCK_STEP,
@@ -431,6 +432,9 @@ function HabitSettings({ game }: { game: Game }) {
     <Section title="好習慣卡">
       <T color={COLORS.muted}>
         {`選孩子正在練習的事，最多 ${HABIT_LIMIT} 張。孩子做到後在首頁點「好習慣」，家長確認就加 1 顆星星，每張卡一天一次。`}
+      </T>
+      <T color={COLORS.muted}>
+        {`星星蛋：一天做到至少一張卡，首頁的蛋就長大一天；滿 ${EGG_DAYS} 天後孩子敲三下，會孵出一隻小寵物住進家裡。沒做的日子蛋只是停著，不會倒退。目前孵出 ${game.snapshot.pets.length} 隻。`}
       </T>
       <Row>
         {HABITS.map((habit) => {

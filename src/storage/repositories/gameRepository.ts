@@ -20,6 +20,7 @@ import { dayOf, dressesOf, questStatus } from "../../features/princesses/quests"
 import { insideRoom, waitingToys } from "../../features/room/toys";
 import { starsCollected, starsCollectedToday } from "../../features/star-collection/collection";
 import { stickerProgress, stickerThing } from "../../features/stickers/stickers";
+import { eggState, type Pet } from "../../features/pets/pets";
 import { mergeGames, same } from "../../cloud/merge";
 import type { CloudSave, LocalSave } from "../../cloud/syncPlan";
 import type { GameDb, ReadTx, WriteTx } from "../gameDb";
@@ -37,6 +38,8 @@ export interface GameRepository {
   /** 退回最近一次分支選擇；沒有可退回的選擇時回傳 false */
   resetEvolution(): Promise<boolean>;
   updateSettings(patch: Partial<GameSettings>): Promise<void>;
+  /** 開放新的進化階段後，已經存夠星星的孩子不用再加一顆才能進化；有補上時回傳 true */
+  catchUpEvolution(): Promise<boolean>;
   /** 打開玩具並擺進房間；星星不夠或已打開時回傳 false */
   openToy(toyId: string): Promise<boolean>;
   moveToy(toyId: string, x: number, y: number): Promise<void>;
@@ -48,6 +51,8 @@ export interface GameRepository {
   dressPrincess(princessId: string, dressId: string): Promise<boolean>;
   /** 完成公主今天的任務，得到一條緞帶；今天做過或星星還不夠時回傳 false */
   finishQuest(princessId: string): Promise<boolean>;
+  /** 星星蛋長滿了才孵得出來；回傳孵出的小寵物，不行時為 undefined */
+  hatchEgg(): Promise<Pet | undefined>;
   /** 以整份資料取代現有資料，用於匯入與重設；失敗時保留原資料 */
   replaceAll(data: GameData): Promise<void>;
   /** 遊戲內容在這台被修改並存好後通知；同步寫回的不算 */
@@ -71,10 +76,11 @@ const GAME_TABLES = [
   "stickers",
   "princesses",
   "quest_days",
+  "pets",
 ] as const;
 
 async function read(tx: ReadTx): Promise<GameSnapshot> {
-  const [profile, settings, transactions, evolutions, unlocked, room, stickers, princesses, questDays] = await Promise.all([
+  const [profile, settings, transactions, evolutions, unlocked, room, stickers, princesses, questDays, pets] = await Promise.all([
     tx.get("profiles", CHILD_ID),
     tx.get("settings", CHILD_ID),
     tx.all("star_transactions"),
@@ -84,6 +90,7 @@ async function read(tx: ReadTx): Promise<GameSnapshot> {
     tx.all("stickers"),
     tx.all("princesses"),
     tx.all("quest_days"),
+    tx.all("pets"),
   ]);
   if (!profile || !settings) throw new Error("找不到遊戲資料");
   return {
@@ -97,6 +104,7 @@ async function read(tx: ReadTx): Promise<GameSnapshot> {
     stickers,
     princesses,
     questDays,
+    pets,
   };
 }
 
@@ -112,6 +120,7 @@ async function write(tx: WriteTx, data: GameData) {
     ...data.stickers.map((s) => tx.add("stickers", s)),
     ...data.princesses.map((p) => tx.add("princesses", p)),
     ...data.questDays.map((q) => tx.add("quest_days", q)),
+    ...data.pets.map((p) => tx.add("pets", p)),
   ]);
 }
 
@@ -124,6 +133,7 @@ async function readSyncState(tx: ReadTx) {
   data.stickers ??= [];
   data.princesses ??= [];
   data.questDays ??= [];
+  data.pets ??= [];
   return { ...state, last: { ...state.last, data } };
 }
 
@@ -199,6 +209,12 @@ export function createGameRepository(
         if (evolution) await tx.add("evolution_history", evolution);
         return { changed: true, result: undefined };
       }),
+    catchUpEvolution: () =>
+      change(async (tx) => {
+        const evolution = reachedMilestone(await read(tx), nextStamp().now);
+        if (evolution) await tx.add("evolution_history", evolution);
+        return { changed: evolution !== undefined, result: evolution !== undefined };
+      }),
     openToy: (toyId) =>
       change(async (tx) => {
         const { transactions, room } = await read(tx);
@@ -255,6 +271,14 @@ export function createGameRepository(
           questStatus(questDays, starsCollectedToday(transactions, now), now).state === "ready";
         if (ok) await tx.add("quest_days", { day: dayOf(now), princessId });
         return { changed: ok, result: ok };
+      }),
+    hatchEgg: () =>
+      change(async (tx) => {
+        const { transactions, pets } = await read(tx);
+        const { now } = nextStamp();
+        const egg = eggState(transactions, pets, now);
+        if (egg.ready) await tx.add("pets", { egg: egg.egg, petId: egg.pet.id, hatchedAt: now.toISOString() });
+        return { changed: egg.ready, result: egg.ready ? egg.pet : undefined };
       }),
     replaceAll: (data) =>
       change(async (tx) => {

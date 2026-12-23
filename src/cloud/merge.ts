@@ -53,6 +53,7 @@ export function mergeGames(
     stickers: mergeList(base.stickers, local.stickers, cloud.stickers, (s) => s.picture),
     princesses: mergeList(base.princesses, local.princesses, cloud.princesses, (p) => p.princessId, newer),
     questDays: mergeList(base.questDays, local.questDays, cloud.questDays, (q) => q.day),
+    pets: mergeList(base.pets, local.pets, cloud.pets, (p) => String(p.egg)),
   };
 }
 

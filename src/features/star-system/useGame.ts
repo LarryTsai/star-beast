@@ -4,6 +4,7 @@ import type { GameRepository, GameSnapshot } from "../../storage/repositories/ga
 import type { GameData } from "../../storage/backup";
 import { powerOf } from "../creature-system/power";
 import { chosenHabits, habitOfReason, habitsDoneOn, readyForBed, type Habit } from "../habits/habits";
+import { eggState, type Pet } from "../pets/pets";
 import { TOYS } from "../room/toys";
 import { starsCollected } from "../star-collection/collection";
 import { stickersEarned } from "../stickers/stickers";
@@ -18,6 +19,8 @@ export interface Game {
   /** 回傳是否已存好 */
   chooseEvolution(creatureId: string): Promise<boolean>;
   resetEvolution(): Promise<void>;
+  /** 開 App 時檢查：開放新階段前就存夠星星的，直接可以進化 */
+  catchUpEvolution(): Promise<void>;
   /** 回傳是否已存好 */
   openToy(toyId: string): Promise<boolean>;
   moveToy(toyId: string, x: number, y: number): Promise<void>;
@@ -29,6 +32,8 @@ export interface Game {
   dressPrincess(princessId: string, dressId: string): Promise<boolean>;
   /** 回傳是否已存好 */
   finishQuest(princessId: string): Promise<boolean>;
+  /** 回傳孵出的小寵物；還不能孵或失敗時為 undefined */
+  hatchEgg(): Promise<Pet | undefined>;
   /** 匯入或重設；回傳是否成功 */
   replaceAll(data: GameData): Promise<boolean>;
   /** 資料在別處更新後，重新讀取 */
@@ -49,6 +54,8 @@ export interface StarNews {
   habit?: Habit;
   /** 這張卡做完後，睡前的卡全部完成了 */
   readyForBed?: boolean;
+  /** 星星蛋今天長大了；長滿時是 "ready" */
+  egg?: "grew" | "ready";
 }
 
 export interface GameListener {
@@ -110,6 +117,11 @@ export function useGame(
         chosenHabits(settings.habits),
         habitsDoneOn([...transactions, outcome.transaction], new Date(outcome.transaction.createdAt)),
       );
+    const eggBefore = eggState(transactions, snapshot.pets, new Date());
+    const eggAfter = outcome.ok
+      ? eggState([...transactions, outcome.transaction], snapshot.pets, new Date(outcome.transaction.createdAt))
+      : eggBefore;
+    const egg = eggAfter.grown > eggBefore.grown ? (eggAfter.ready ? "ready" : "grew") : undefined;
     listener.current?.onStarNews({
       outcome,
       giftReached: settings.gifts.some((g) => !g.givenAt && g.stars > before && g.stars <= after),
@@ -118,6 +130,7 @@ export function useGame(
         stickersEarned(after) > stickersEarned(before),
       ...(powerUp ? { powerUp } : {}),
       ...(habit ? { habit, readyForBed: bed } : {}),
+      ...(egg ? { egg } : {}),
       ...(next && outcome.ok ? { starsToEvolve: next.threshold - outcome.stars } : {}),
     });
   }
@@ -137,10 +150,22 @@ export function useGame(
     welcomePrincess: (princessId) => saving(() => repository.welcomePrincess(princessId)),
     dressPrincess: (princessId, dressId) => saving(() => repository.dressPrincess(princessId, dressId)),
     finishQuest: (princessId) => saving(() => repository.finishQuest(princessId)),
+    hatchEgg: async () => {
+      let pet: Pet | undefined;
+      await saving(async () => {
+        pet = await repository.hatchEgg();
+        return pet !== undefined;
+      });
+      return pet;
+    },
     replaceAll: (data) =>
       saving(async () => {
         await repository.replaceAll(data);
         return true;
+      }),
+    catchUpEvolution: () =>
+      exclusively(async () => {
+        await repository.catchUpEvolution();
       }),
     resetEvolution: () =>
       exclusively(async () => {

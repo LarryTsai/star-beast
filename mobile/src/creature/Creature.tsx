@@ -7,7 +7,7 @@ import type { CreatureAttribute } from "@game/shared/types/game";
 import { useSeason } from "../season/seasonArt";
 import { Gear } from "./Gear";
 import { useGrowth } from "./growth";
-import { artFor } from "./creatureArt";
+import { artFor, sizeOfStage } from "./creatureArt";
 import { LayeredCreature } from "./LayeredCreature";
 import { LAYERED_MOVES } from "./moves";
 import { CANVAS, Drawing, Joint } from "./Part";
@@ -16,6 +16,8 @@ interface Props {
   /** 寬度；高度依 240:220 計算 */
   width: number;
   attribute?: CreatureAttribute;
+  /** 第幾次進化的樣子；省略為第一階段 */
+  stage?: number;
   action?: ActionId;
   /** 改變時動作從頭播放 */
   run?: number;
@@ -38,6 +40,7 @@ export const Shadow = () => (
 export const Creature = memo(function Creature({
   width,
   attribute,
+  stage = 1,
   action,
   run = 0,
   repeat,
@@ -48,9 +51,9 @@ export const Creature = memo(function Creature({
   const season = useSeason();
   // 會穿裝備的只有孩子自己的小星獸，朋友維持原本大小
   const { growth } = useGrowth();
-  const scale = worn.length > 0 ? growth : 1;
-  // 節日配件照三隻星獸的頭型畫的，來玩的朋友頭型不同，不戴
-  const outfit = attribute === "FOREST" || attribute === "WATER" ? undefined : season?.outfit;
+  const scale = (worn.length > 0 ? growth : 1) * sizeOfStage(stage);
+  // 節日配件照第一階段三隻星獸的頭型畫的；來玩的朋友和第二階段頭型不同，不戴
+  const outfit = attribute === "FOREST" || attribute === "WATER" || stage >= 2 ? undefined : season?.outfit;
   return (
     <View
       pointerEvents="none"
@@ -63,8 +66,8 @@ export const Creature = memo(function Creature({
       <Shadow />
       {/* 換型態時換一份元件，圖片載入狀態從頭算 */}
       <LayeredCreature
-        key={attribute ?? "starter"}
-        art={artFor(attribute)}
+        key={`${attribute ?? "starter"}-${stage}`}
+        art={artFor(attribute, stage)}
         outfit={outfit}
         action={action}
         run={run}

@@ -143,7 +143,7 @@ function Round({ place, me, worn, numberRange, topic, onChange, onExit, frame }:
         <>
           {creature > 40 && (
             <View pointerEvents="none" style={[styles.creature, { width: creature, marginLeft: -creature / 2 }]}>
-              <Creature width={creature} attribute={me.attribute} action={act.action} run={act.run} worn={worn} />
+              <Creature width={creature} attribute={me.attribute} stage={me.stage} action={act.action} run={act.run} worn={worn} />
             </View>
           )}
           <View pointerEvents="none" style={styles.bubble}>

@@ -147,12 +147,12 @@ export function LayeredCreature({ art, outfit, action, run, repeat, gear }: Prop
           {gear}
           <Joint pivot={pivotOf(art, "body")} move={SWAY.breath}>
             {art.images.wingL && (
-              <Joint pivot={pivotOf(art, "wingL")} move={SWAY.flapLeft}>
+              <Joint pivot={pivotOf(art, "wingL")} move={art.softWings ? SWAY.softFlapLeft : SWAY.flapLeft}>
                 <Layer name="wingL" />
               </Joint>
             )}
             {art.images.wingR && (
-              <Joint pivot={pivotOf(art, "wingR")} move={SWAY.flapRight}>
+              <Joint pivot={pivotOf(art, "wingR")} move={art.softWings ? SWAY.softFlapRight : SWAY.flapRight}>
                 <Layer name="wingR" />
               </Joint>
             )}

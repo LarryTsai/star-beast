@@ -9,6 +9,7 @@ import type {
   Sticker,
   UnlockedCreature,
   QuestDay,
+  PetRecord,
 } from "../shared/types/game";
 
 /** 各資料表存放的內容 */
@@ -22,6 +23,7 @@ export interface Tables {
   stickers: Sticker;
   princesses: PrincessRecord;
   quest_days: QuestDay;
+  pets: PetRecord;
   sync_state: SyncState;
 }
 

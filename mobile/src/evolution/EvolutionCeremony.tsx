@@ -32,8 +32,9 @@ export function EvolutionCeremony({ current, stage, onChoose, onClose }: Props) 
   const { width, height, landscape, tablet } = useLayout();
   // 選擇存好後 current 會變成新型態，動畫仍要從舊型態開始
   const [before] = useState(current);
-  const [branches] = useState(() => branchesOf(stage));
-  const [choice, setChoice] = useState<Form>();
+  const [branches] = useState(() => branchesOf(stage, current.id));
+  // 只有一條路時不用選，直接準備好
+  const [choice, setChoice] = useState<Form | undefined>(() => (branches.length === 1 ? branches[0] : undefined));
   const [phase, setPhase] = useState<"choose" | "transform" | "reveal">("choose");
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -72,7 +73,7 @@ export function EvolutionCeremony({ current, stage, onChoose, onClose }: Props) 
       {phase === "choose" && (
         <>
           <T heading center size={1.8}>
-            你想變成誰？
+            {branches.length === 1 ? "要進化囉！" : "你想變成誰？"}
           </T>
           <View style={styles.branches}>
             {branches.map((branch) => {
@@ -91,6 +92,7 @@ export function EvolutionCeremony({ current, stage, onChoose, onClose }: Props) 
                   <Creature
                     width={card - 28}
                     attribute={branch.attribute}
+                    stage={branch.stage}
                     action={picked ? signatureActions(branch)[0] : undefined}
                   />
                   <T bold center size={1.25}>
@@ -129,7 +131,7 @@ export function EvolutionCeremony({ current, stage, onChoose, onClose }: Props) 
       {phase === "reveal" && choice && (
         <>
           <T heading live center size={1.8}>{`你變成${choice.name}了！`}</T>
-          <Creature width={big} attribute={choice.attribute} action="celebrate" />
+          <Creature width={big} attribute={choice.attribute} stage={choice.stage} action="celebrate" />
           <T center>{choice.description}</T>
           <Button kind="primary" size={1.4} onPress={() => onClose(true)} style={styles.confirm}>
             好耶！
@@ -196,17 +198,17 @@ export function Transformation({ before, after, size: width, reach }: Transforma
   const still = useStill();
   const over = (animationName: typeof FLASH, animationTimingFunction: "ease-in" | "ease-out" | "linear") =>
     ({ animationName, animationTimingFunction, animationDuration: TRANSFORM_MS, animationFillMode: "both" }) as const;
-  if (still) return <Creature width={width} attribute={after.attribute} />;
+  if (still) return <Creature width={width} attribute={after.attribute} stage={after.stage} />;
   return (
     <View style={[styles.center, { width, height: width }]} accessible accessibilityLabel="正在進化">
       <Animated.View style={[styles.layer, over(SHRINK as typeof FLASH, "ease-in")]}>
-        <Creature width={width} attribute={before.attribute} action="evolve" />
+        <Creature width={width} attribute={before.attribute} stage={before.stage} action="evolve" />
       </Animated.View>
       <Animated.View style={[styles.layer, over(CHARGE as typeof FLASH, "ease-in")]}>
         <Glow size={width * 1.15} color="#fffbe6" />
       </Animated.View>
       <Animated.View style={[styles.layer, over(EMERGE as typeof FLASH, "ease-out")]}>
-        <Creature width={width} attribute={after.attribute} />
+        <Creature width={width} attribute={after.attribute} stage={after.stage} />
       </Animated.View>
       <Animated.View style={[styles.orbit, { width: reach * 2, height: reach * 2 }, over(ORBIT as typeof FLASH, "ease-in")]}>
         {Array.from({ length: ORBIT_STARS }, (_, i) => {
