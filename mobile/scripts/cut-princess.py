@@ -38,14 +38,23 @@ HEM_Y = [840, 852, 868, 885, 904, 914, 919, 914, 904, 885, 868, 852, 840]
 SHOES = [(455, 890, 47, 54), (576, 890, 43, 54)]
 LEGS = [(418, 496), (536, 612)]
 # 比較短的裙子，裙擺往上移多少；新增短裙時補在這裡
-SHORTER = {"dress-apple": 50, "dress-strawberry": 54, "dress-ballet": 54}
+SHORTER = {"dress-apple": 50, "dress-strawberry": 54, "dress-ballet": 54, "dress-pajamas": 32, "dress-raincoat": 52, "dress-school": 14}
 # 顏色鮮豔、會染到旁邊影子的洋裝，多清一次邊緣；淺色洋裝不能放進來，會被咬掉
 VIVID = {"dress-plum", "dress-ocean", "dress-night-sky", "dress-sunflower", "dress-cupcake", "dress-ballet",
-         "dress-christmas", "dress-unicorn", "dress-peacock", "dress-candy", "dress-red-cape", "dress-halloween"}
-# 金色袖口比較長，會蓋到手
-LONG_CUFFS = {"dress-christmas"}
+         "dress-christmas", "dress-unicorn", "dress-peacock", "dress-candy", "dress-red-cape", "dress-halloween",
+         "dress-butterfly", "dress-cherry-blossom", "dress-forest", "dress-desert-jewel", "dress-swan-lake",
+         "dress-blueberry", "dress-pajamas", "dress-raincoat", "dress-school"}
+# 淺色洋裝只清腰旁邊，不清裙擺
+PALE = {"dress-lavender", "dress-star-beast"}
+# 袖口比較長，會蓋到手；用袖口的顏色把它和手分開
+LONG_CUFFS = {"dress-christmas": "gold", "dress-school": "navy"}
+# 裙子下面的影子偏藍，不能只清偏黃的影子
+COOL_SHADOW = {"dress-swan-lake"}
+# 布的顏色反射在手臂邊緣，手臂旁邊要多拿掉幾點
+GLOWING = {"dress-pajamas": 15, "dress-raincoat": 15}
 # 腰旁邊的背景染色特別重的洋裝，彩度低於這個數字都當背景
-WAIST_TINT = {"dress-christmas": 84}
+WAIST_TINT = {"dress-christmas": 84, "dress-lavender": 17, "dress-star-beast": 17,
+              "dress-pajamas": 68, "dress-raincoat": 80}
 # 白色洋裝和灰色背景太像，分不出來，用手描外框
 OUTLINES = {
     "dress-snowflake": [
@@ -175,7 +184,7 @@ def fill(image, known):
     return image[near[0], near[1]]
 
 
-def tinted_paper(image, mask, tint=34):
+def tinted_paper(image, mask, tint=34, clean_hem=True, cool=False):
     """洋裝的顏色會染到旁邊的背景和影子；從外面往裡走，把還是灰灰的地方拿掉。
     只看腰和裙擺，中間的白色花邊不能動"""
     smooth = nd.gaussian_filter(image, (1, 1, 0))
@@ -184,8 +193,8 @@ def tinted_paper(image, mask, tint=34):
     # 海洋洋裝的淺綠波浪從 690 開始，偏藍綠的不算背景
     warm = smooth[..., 2] < smooth[..., 0] + 10
     waist = (YY > 590) & (YY < 745) & (color < tint) & (light > 150) & (warm | (YY < 690))
-    hem = (YY > 825) & (color < np.where(YY > 890, 36, 21)) & (light > 105) & warm
-    paper = waist | hem
+    hem = (YY > 825) & (color < np.where(YY > 890, 36, 21)) & (light > 105) & (warm | cool)
+    paper = waist | hem if clean_hem else waist
     return nd.binary_propagation(~mask, mask=~mask | paper) & mask
 
 
@@ -194,15 +203,16 @@ def cut_body(image, arms, reference, name=""):
     everything = figure(image, name)
     head = YY < CHIN + 4
     hidden = nd.binary_dilation(arms, iterations=3)
-    if name in VIVID:
+    if name in VIVID | PALE:
         # 手臂的邊緣有陰影，要多拿掉一點；袖子不能動
-        hidden |= nd.binary_dilation(arms, iterations=9) & (YY > 632)
+        hidden |= nd.binary_dilation(arms, iterations=GLOWING.get(name, 9)) & (YY > 632)
         if name in LONG_CUFFS:
-            # 袖口蓋在手上；比皮膚黃很多的就是袖口
+            # 金色袖口比皮膚黃很多；深藍色袖口藍比紅多
             smooth = nd.gaussian_filter(image, (1.5, 1.5, 0))
-            cuff = (smooth[..., 0] - smooth[..., 2] > 85) & (YY < 665)
+            yellow = smooth[..., 0] - smooth[..., 2]
+            cuff = (yellow > 85 if LONG_CUFFS[name] == "gold" else yellow < -20) & (YY < 665)
             hidden &= ~nd.binary_opening(cuff, iterations=2)
-        everything = everything & ~tinted_paper(image, everything & ~hidden, WAIST_TINT.get(name, 34))
+        everything = everything & ~tinted_paper(image, everything & ~hidden, WAIST_TINT.get(name, 34), name not in PALE, name in COOL_SHADOW)
     dress = largest(nd.binary_opening(everything & ~head & ~hidden, iterations=2))
     # 裙子被手擋住的地方：用上面的腰和下面的裙擺連成線
     whole = dress.copy()
