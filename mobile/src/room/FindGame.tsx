@@ -4,9 +4,10 @@ import { actionSpec, type ActionId } from "@game/features/creature-system/action
 import type { GearId } from "@game/features/creature-system/power";
 import { makeGame, type Question } from "@game/features/vocabulary/findGame";
 import { makeMathGame, MATH_TOPIC } from "@game/features/vocabulary/mathGame";
+import { makeNumberGame, NUMBER_TOPIC } from "@game/features/vocabulary/numberGame";
 import { TOPICS, topicThings, type Topic } from "@game/features/vocabulary/topics";
 import { pickLine } from "@game/engine/dialogue-engine/lines";
-import type { Creature as Form } from "@game/shared/types/game";
+import type { Creature as Form, NumberRange } from "@game/shared/types/game";
 import { Creature } from "../creature/Creature";
 import { COLORS } from "../ui/theme";
 import { Button, T, useAudio } from "../ui/ui";
@@ -17,8 +18,9 @@ import { canShow } from "./WordPicture";
 
 /** 出過的題目先不再出；每個分類分開記，關掉 App 才重新開始 */
 const played = new Map<string, Set<string>>();
-function newGame(topic?: Topic): Question[] {
+function newGame(topic: Topic | undefined, numberRange: NumberRange): Question[] {
   if (topic === MATH_TOPIC) return makeMathGame();
+  if (topic === NUMBER_TOPIC) return makeNumberGame(numberRange);
   const id = topic?.id ?? "all";
   if (!played.has(id)) played.set(id, new Set());
   return makeGame(topicThings(topic).filter(canShow), played.get(id));
@@ -28,6 +30,8 @@ interface Props {
   place: Scenery;
   me: Form;
   worn: readonly GearId[];
+  /** 家長設定的「聽數字」範圍 */
+  numberRange: NumberRange;
   onExit(): void;
   /** 和房間一樣的版面：上面是房間，下面是按鈕 */
   frame(room: ReactNode, controls: ReactNode): ReactNode;
@@ -52,7 +56,7 @@ const TILE_GAP = 8;
 function TopicPicker({ onPick }: { onPick(topic?: Topic): void }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const audio = useAudio();
-  const tiles: (Topic | undefined)[] = [undefined, ...TOPICS, MATH_TOPIC];
+  const tiles: (Topic | undefined)[] = [undefined, ...TOPICS, NUMBER_TOPIC, MATH_TOPIC];
   // 找出能放大最多的欄數
   const layouts = [3, 4, 5, 6, 7].map((columns) => {
     const rows = Math.ceil(tiles.length / columns);
@@ -101,12 +105,12 @@ interface RoundProps extends Props {
   onChange(): void;
 }
 
-function Round({ place, me, worn, topic, onChange, onExit, frame }: RoundProps) {
+function Round({ place, me, worn, numberRange, topic, onChange, onExit, frame }: RoundProps) {
   const audio = useAudio();
   const [act, setAct] = useState<{ action?: ActionId; run: number }>({ run: 0 });
   const [size, setSize] = useState({ width: 0, height: 0 });
   const { question, index, total, finished, found, line, say, askAgain, restart, cards } = useQuestions(
-    () => newGame(topic),
+    () => newGame(topic, numberRange),
     { onRight: () => setAct(({ run }) => ({ action: "celebrate", run: run + 1 })) },
   );
 
@@ -171,7 +175,7 @@ function Round({ place, me, worn, topic, onChange, onExit, frame }: RoundProps) 
             再聽一次
           </Button>
         ) : (
-          <Button kind="primary" style={styles.grow} onPress={() => restart(newGame(topic))}>
+          <Button kind="primary" style={styles.grow} onPress={() => restart(newGame(topic, numberRange))}>
             再玩一次
           </Button>
         )}

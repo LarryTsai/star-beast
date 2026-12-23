@@ -223,6 +223,10 @@ describe("備份", () => {
     ["禮物資料錯誤", (f) => (f.data.settings.gifts = [{ id: "a", name: "", stars: 5 }])],
     ["不存在的玩具", (f) => (f.data.room[0].toyId = "dragon")],
     ["名字太長", (f) => (f.data.settings.petName = "一二三四五六七八九")],
+    ["聽數字範圍超過 100", (f) => (f.data.settings.numberRange = { from: 1, to: 101 })],
+    ["聽數字範圍太窄", (f) => (f.data.settings.numberRange = { from: 5, to: 9 })],
+    ["聽數字範圍顛倒", (f) => (f.data.settings.numberRange = { from: 20, to: 10 })],
+    ["聽數字範圍不是整數", (f) => (f.data.settings.numberRange = { from: 1.5, to: 10 })],
     ["缺少欄位", (f) => delete f.data.unlocked],
   ])("拒絕%s", async (_name, damage) => {
     await play();
@@ -240,11 +244,24 @@ describe("備份", () => {
     delete file.data.settings.roomTheme;
     delete file.data.settings.petName;
     delete file.data.settings.seasonsEnabled;
+    delete file.data.settings.numberRange;
     delete file.data.room;
     delete file.data.stickers;
     delete file.data.princesses;
     delete file.data.questDays;
     expect(parseBackup(JSON.stringify(file)).settings.gifts).toEqual(gifts);
+    expect(parseBackup(JSON.stringify(file)).settings.numberRange).toEqual({ from: 1, to: 10 });
+  });
+
+  it("舊存檔沒有聽數字範圍時用 1 到 10，改過後存得住，也能備份還原", async () => {
+    const { numberRange, ...older } = (await repo.load()).settings;
+    expect(numberRange).toEqual({ from: 1, to: 10 });
+    await db.write((tx) => tx.put("settings", older as typeof older & { numberRange: typeof numberRange }));
+    expect((await repo.load()).settings.numberRange).toEqual({ from: 1, to: 10 });
+    await repo.updateSettings({ numberRange: { from: 11, to: 100 } });
+    const saved = await repo.load();
+    expect(saved.settings.numberRange).toEqual({ from: 11, to: 100 });
+    expect(parseBackup(toBackup(saved, new Date())).settings.numberRange).toEqual({ from: 11, to: 100 });
   });
 
   it("拒絕不是 JSON 的檔案", () => expect(() => parseBackup("hello")).toThrow(BackupError));

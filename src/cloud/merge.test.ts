@@ -111,6 +111,15 @@ describe("合併兩台裝置", () => {
   });
 });
 
+it("聽數字範圍整組合併，不會一邊的最小配上另一邊的最大", () => {
+  const range = (from: number, to: number) => game([], { settings: { ...fresh.settings, numberRange: { from, to } } });
+  expect(mergeGames(fresh, range(1, 10), range(1, 50), now).settings.numberRange).toEqual({ from: 1, to: 50 });
+  expect(mergeGames(fresh, range(30, 40), fresh, now).settings.numberRange).toEqual({ from: 30, to: 40 });
+  // 兩台都改過：整組用比較新的那邊
+  expect(mergeGames(fresh, range(60, 70), range(1, 20), now, true).settings.numberRange).toEqual({ from: 60, to: 70 });
+  expect(mergeGames(fresh, range(60, 70), range(1, 20), now, false).settings.numberRange).toEqual({ from: 1, to: 20 });
+});
+
 it("同一項設定兩台都改過時，用比較新的修改", () => {
   const volume = (soundVolume: number) => game([], { settings: { ...fresh.settings, soundVolume } });
   const merge = (localNewer: boolean) =>

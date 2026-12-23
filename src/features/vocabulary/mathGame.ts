@@ -1,5 +1,6 @@
 import type { Line } from "../../engine/dialogue-engine/lines";
 import { QUESTIONS_PER_GAME, type Question } from "./findGame";
+import { numberChoices } from "./numberGame";
 import type { Topic } from "./topics";
 import { shuffled, type Thing } from "./vocabulary";
 
@@ -76,19 +77,9 @@ export interface MathStory {
 export const resultOf = ({ move, start, change }: Pick<MathStory, "move" | "start" | "change">) =>
   move === "add" ? start + change : start - change;
 
-/** 數字 6 和 9 倒過來一樣，不放在同一題 */
-const confusing = (a: number, b: number) => Math.abs(a - b) < 2 || [a, b].sort().join() === "6,9";
-
-/** 和答案一起放的兩個數字：彼此至少差 2，盡量靠近答案才需要真的數；都不超過 highest */
-export function choicesFor(answer: number, highest = HIGHEST): number[] {
-  const fits = (n: number, chosen: number[]) => n !== answer && chosen.every((c) => !confusing(c, n));
-  const near = shuffled(Array.from({ length: highest - LOWEST + 1 }, (_, i) => i + LOWEST)).sort(
-    (a, b) => Math.min(Math.abs(a - answer), 4) - Math.min(Math.abs(b - answer), 4),
-  );
-  const chosen = [answer];
-  for (const n of near) if (chosen.length < 3 && fits(n, chosen)) chosen.push(n);
-  return shuffled(chosen);
-}
+/** 和答案一起放的兩個數字：彼此不會搞混，盡量靠近答案才需要真的數；都不超過 highest */
+export const choicesFor = (answer: number, highest = HIGHEST): number[] =>
+  numberChoices(answer, { from: LOWEST, to: highest });
 
 /** 所有可以出的題：答案在 1 到 10 之間，減法不會減到沒有 */
 function allStories(move: MathMove): Pick<MathStory, "move" | "start" | "change">[] {

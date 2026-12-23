@@ -6,7 +6,8 @@ import { creatureById, petNameOf } from "@game/features/creature-system/creature
 import { starsCollected } from "@game/features/star-collection/collection";
 import { childStarsLeft, findUndoable, nextMilestone, reversedIds } from "@game/features/star-system/starRules";
 import type { Game } from "@game/features/star-system/useGame";
-import type { Gift, StarTransaction } from "@game/shared/types/game";
+import { NUMBER_HIGHEST, NUMBER_LOWEST, NUMBER_SPAN } from "@game/shared/constants/defaults";
+import type { Gift, NumberRange, StarTransaction } from "@game/shared/types/game";
 import { HAS_SEASON_ART } from "../season/seasonArt";
 import { MAX_DAILY_LIMIT } from "../home/HomeDialogs";
 import type { IconName } from "../ui/Scenery";
@@ -54,6 +55,7 @@ export function ParentScreen({ game, cloud, cloudState, onExit, onTheater }: Pro
       <>
         <CreatureSection game={game} />
         <LifeSettings game={game} />
+        <NumberRangeSettings game={game} />
         <Section title="動作劇場">
           <T color={COLORS.muted}>所有動作、咒語、變身、音效和配樂都能按來看看，不會改變遊戲進度。</T>
           <Button kind="primary" onPress={onTheater}>
@@ -403,6 +405,57 @@ function LifeSettings({ game }: { game: Game }) {
         onChange={(reducedMotion) => update({ reducedMotion })}
       />
     </View>
+  );
+}
+
+const NUMBER_PRESETS: readonly NumberRange[] = [
+  { from: 1, to: 10 },
+  { from: 1, to: 20 },
+  { from: 10, to: 50 },
+  { from: 1, to: 100 },
+];
+
+/** 「猜猜看」裡聽數字的範圍；孩子會了再慢慢調大 */
+function NumberRangeSettings({ game }: { game: Game }) {
+  const { from, to } = game.snapshot.settings.numberRange;
+  const update = (numberRange: NumberRange) => void game.updateSettings({ numberRange });
+  const plain = (value: number) => String(value);
+  return (
+    <Section title="猜猜看：聽數字">
+      <T color={COLORS.muted}>{`精靈用英文唸 ${from} 到 ${to} 之間的數字，孩子從三張數字卡選出來。`}</T>
+      <Row>
+        {NUMBER_PRESETS.map((preset) => (
+          <Button
+            key={`${preset.from}-${preset.to}`}
+            selected={preset.from === from && preset.to === to}
+            disabled={game.busy}
+            onPress={() => update(preset)}
+          >
+            {`${preset.from}–${preset.to}`}
+          </Button>
+        ))}
+      </Row>
+      <Stepper
+        label="最小"
+        value={from}
+        min={NUMBER_LOWEST}
+        max={to - NUMBER_SPAN}
+        step={1}
+        disabled={game.busy}
+        format={plain}
+        onChange={(value) => update({ from: value, to })}
+      />
+      <Stepper
+        label="最大"
+        value={to}
+        min={from + NUMBER_SPAN}
+        max={NUMBER_HIGHEST}
+        step={5}
+        disabled={game.busy}
+        format={plain}
+        onChange={(value) => update({ from, to: value })}
+      />
+    </Section>
   );
 }
 

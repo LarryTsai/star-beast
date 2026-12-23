@@ -52,7 +52,8 @@ export function WordPicture({ thing, size }: { thing: Thing; size: number }) {
   }
   if (thing.text) {
     return (
-      <Text allowFontScaling={false} style={[styles.text, { fontSize: size * 0.82, lineHeight: size }]}>
+      // 三位數的 100 要縮小才放得進卡片
+      <Text allowFontScaling={false} style={[styles.text, { fontSize: size * (thing.text.length > 2 ? 0.56 : 0.82), lineHeight: size }]}>
         {thing.text}
       </Text>
     );
