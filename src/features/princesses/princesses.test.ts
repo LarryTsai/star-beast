@@ -4,7 +4,8 @@ import type { PrincessRecord } from "../../shared/types/game";
 import {
   companionOf, companionsOf, DRESS_UP, PRINCESS_TALK, DRESSES, dressLine, dressUpLine, helloLine, PRINCESS_CHAT, PRINCESSES, princessProgress,
 } from "./princesses";
-import { dressesOf, QUEST_DRESS, QUEST_RIBBONS, QUEST_STEPS, questOf, questQuestions, QUESTS, questStatus, sewing } from "./quests";
+import type { SeasonId } from "../season/seasons";
+import { dressesOf, seasonsVisited, QUEST_DRESS, QUEST_RIBBONS, QUEST_STEPS, questOf, questQuestions, QUESTS, questStatus, sewing } from "./quests";
 
 const today = new Date(2026, 11, 16, 9);
 const yesterday = new Date(2026, 11, 15, 9);
@@ -84,8 +85,23 @@ describe("公主", () => {
     expect(sewing(done(2)).made).toEqual([]);
     expect(dressesOf([], done(3)).map((d) => d.id)).toEqual(["red-cape"]);
     expect(sewing(done(11))).toMatchObject({ next: { ribbons: 2, needed: 4 } });
-    expect(sewing(done(53)).next).toMatchObject({ dress: { id: "halloween" }, ribbons: 5, needed: 6 });
-    expect(sewing(done(54)).next).toBeUndefined();
+    expect(sewing(done(41)).next).toMatchObject({ dress: { id: "school" }, ribbons: 5, needed: 6 });
+    expect(sewing(done(42)).next).toBeUndefined();
+  });
+
+  it("節日洋裝在節日期間直接送，之後留在衣櫥；以前用緞帶做好的照樣保留", () => {
+    const has = (id: string, seasons: Set<SeasonId>, ribbons = 0) =>
+      dressesOf([], Array.from({ length: ribbons }, (_, i) => ({ day: `d${i}`, princessId: "star" })), seasons).some((d) => d.id === id);
+    const star = (at: Date) => ({ createdAt: at.toISOString() });
+    expect(seasonsVisited([], new Date(2026, 11, 23, 9))).toEqual(new Set(["christmas"]));
+    expect(seasonsVisited([star(new Date(2026, 11, 20, 9))], new Date(2027, 2, 1, 9))).toEqual(new Set(["christmas"]));
+    expect(seasonsVisited([star(new Date(2026, 10, 20, 9))], new Date(2027, 2, 1, 9)).size).toBe(0);
+    expect(has("christmas", new Set(["christmas"]))).toBe(true);
+    expect(has("halloween", new Set(["christmas"]))).toBe(false);
+    expect(has("christmas", new Set())).toBe(false);
+    expect(has("christmas", new Set(), 48)).toBe(true);
+    expect(has("halloween", new Set(), 53)).toBe(false);
+    expect(has("halloween", new Set(), 54)).toBe(true);
   });
 
   it("畫面上的英文和錄音稿一樣", () => {

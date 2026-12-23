@@ -10,7 +10,7 @@ import {
   princessProgress,
   type PrincessMove,
 } from "@game/features/princesses/princesses";
-import { dressesOf, questStatus, sewing } from "@game/features/princesses/quests";
+import { dressesOf, questStatus, seasonsVisited, sewing } from "@game/features/princesses/quests";
 import type { Line } from "@game/engine/dialogue-engine/lines";
 import { starsCollected, starsCollectedToday } from "@game/features/star-collection/collection";
 import type { Game } from "@game/features/star-system/useGame";
@@ -131,7 +131,7 @@ export function ClosetScreen({ game, onExit, onQuest }: { game: Game; onExit(): 
             </ScrollView>
             <ScrollView style={styles.dresses} contentContainerStyle={styles.dressBody} accessibilityLabel="選洋裝">
               {record &&
-                dressesOf(princesses, questDays).map((dress) => (
+                dressesOf(princesses, questDays, seasonsVisited(transactions, now)).map((dress) => (
                   <Pressable
                     key={dress.id}
                     accessibilityRole="button"

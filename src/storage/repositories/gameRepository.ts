@@ -16,7 +16,7 @@ import {
 } from "../../features/evolution-system/evolutionRules";
 import { withDefaults, type GameData } from "../backup";
 import { DRESSES, princessProgress } from "../../features/princesses/princesses";
-import { dayOf, dressesOf, questStatus } from "../../features/princesses/quests";
+import { dayOf, dressesOf, questStatus, seasonsVisited } from "../../features/princesses/quests";
 import { insideRoom, waitingToys } from "../../features/room/toys";
 import { starsCollected, starsCollectedToday } from "../../features/star-collection/collection";
 import { stickerProgress, stickerThing } from "../../features/stickers/stickers";
@@ -256,9 +256,10 @@ export function createGameRepository(
       }),
     dressPrincess: (princessId, dressId) =>
       change(async (tx) => {
-        const { princesses, questDays } = await read(tx);
+        const { princesses, questDays, transactions } = await read(tx);
         const record = princesses.find((p) => p.princessId === princessId);
-        const ok = record !== undefined && dressesOf(princesses, questDays).some((d) => d.id === dressId);
+        const seasons = seasonsVisited(transactions, nextStamp().now);
+        const ok = record !== undefined && dressesOf(princesses, questDays, seasons).some((d) => d.id === dressId);
         if (ok) await tx.put("princesses", { ...record, dressId, pickedAt: nextStamp().now.toISOString() });
         return { changed: ok, result: ok };
       }),

@@ -3,6 +3,7 @@ import type { PrincessRecord, QuestDay } from "../../shared/types/game";
 import { makeGame, type Question } from "../vocabulary/findGame";
 import { TOPICS, topicThings } from "../vocabulary/topics";
 import type { Thing } from "../vocabulary/vocabulary";
+import { seasonOn, type SeasonId } from "../season/seasons";
 import { DRESSES, type Dress } from "./princesses";
 
 /** 一次任務要答對幾題；答錯的那題最後會再問一次 */
@@ -83,7 +84,25 @@ export function questQuestions(quest: Quest, canShow: (thing: Thing) => boolean)
 
 /** 存幾條緞帶可以做第 index 件洋裝；一開始快一點看到成果，之後越來越久 */
 const ribbonsFor = (index: number): number => 3 + Math.floor(index / 3);
-const HANDMADE = DRESSES.filter((dress) => dress.from === undefined);
+const HANDMADE = DRESSES.filter((dress) => dress.from === undefined && dress.season === undefined);
+const RIBBONS_FOR_ALL = HANDMADE.reduce((sum, _, index) => sum + ribbonsFor(index), 0);
+/** 節日洋裝以前排在緞帶洋裝最後面；已經用緞帶做好的孩子照樣保留 */
+const SEWN_BEFORE: readonly (readonly [dressId: string, ribbons: number])[] = [
+  ["christmas", RIBBONS_FOR_ALL + ribbonsFor(HANDMADE.length)],
+  ["halloween", RIBBONS_FOR_ALL + ribbonsFor(HANDMADE.length) + ribbonsFor(HANDMADE.length + 1)],
+];
+
+/** 孩子在哪些節日期間來玩過（那天有拿到星星），加上今天正在過的節日 */
+export function seasonsVisited(transactions: readonly { createdAt: string }[], now: Date): Set<SeasonId> {
+  const seen = new Set<SeasonId>();
+  const today = seasonOn(now);
+  if (today) seen.add(today);
+  for (const { createdAt } of transactions) {
+    const season = seasonOn(new Date(createdAt));
+    if (season) seen.add(season);
+  }
+  return seen;
+}
 
 export interface Sewing {
   /** 已經做好的洋裝 */
@@ -102,10 +121,20 @@ export function sewing(days: readonly QuestDay[]): Sewing {
   return { made: HANDMADE };
 }
 
-/** 已經來的公主帶來的，加上用緞帶做好的 */
-export function dressesOf(records: readonly PrincessRecord[], days: readonly QuestDay[]): Dress[] {
+/** 已經來的公主帶來的、用緞帶做好的，加上節日送的 */
+export function dressesOf(
+  records: readonly PrincessRecord[],
+  days: readonly QuestDay[],
+  seasons: ReadonlySet<SeasonId> = new Set(),
+): Dress[] {
   const { made } = sewing(days);
-  return DRESSES.filter((dress) => made.includes(dress) || records.some((r) => r.princessId === dress.from));
+  const sewnBefore = (id: string) => SEWN_BEFORE.some(([dressId, ribbons]) => dressId === id && days.length >= ribbons);
+  return DRESSES.filter(
+    (dress) =>
+      made.includes(dress) ||
+      records.some((r) => r.princessId === dress.from) ||
+      (dress.season !== undefined && (seasons.has(dress.season) || sewnBefore(dress.id))),
+  );
 }
 
 /** 今天先靠好表現收集這麼多星星，公主才會請孩子幫忙 */

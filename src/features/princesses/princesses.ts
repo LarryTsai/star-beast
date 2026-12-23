@@ -1,3 +1,4 @@
+import type { SeasonId } from "../season/seasons";
 import type { Line } from "../../engine/dialogue-engine/lines";
 import type { PrincessRecord } from "../../shared/types/game";
 
@@ -16,6 +17,8 @@ export interface Dress {
   en: string;
   /** 跟著哪位公主一起來；沒有的要用任務得到的緞帶做，順序就是製作的順序 */
   from?: string;
+  /** 節日洋裝：節日期間直接送，之後一直留在衣櫥，不用緞帶做 */
+  season?: SeasonId;
 }
 
 /** 由早到晚，間隔越來越長；語音檔名是 princess-hello-編號，加了新公主要重跑 make-voice.py */
@@ -60,8 +63,8 @@ export const DRESSES: readonly Dress[] = [
   { id: "pajamas", name: "睡覺", en: "bedtime" },
   { id: "raincoat", name: "下雨天", en: "rainy day" },
   { id: "school", name: "上學", en: "school" },
-  { id: "christmas", name: "聖誕", en: "Christmas" },
-  { id: "halloween", name: "萬聖節", en: "Halloween" },
+  { id: "christmas", name: "聖誕", en: "Christmas", season: "christmas" },
+  { id: "halloween", name: "萬聖節", en: "Halloween", season: "halloween" },
 ];
 
 export const princessById = (id: string): Princess | undefined => PRINCESSES.find((p) => p.id === id);
