@@ -1,3 +1,4 @@
+import type { MathStory } from "./mathGame";
 import { shuffled, type Thing } from "./vocabulary";
 
 export const QUESTIONS_PER_GAME = 8;
@@ -103,6 +104,8 @@ export interface Question {
   target: Thing;
   /** 包含答案，順序已打散 */
   choices: Thing[];
+  /** 加減法的題目要先演出來 */
+  story?: MathStory;
 }
 
 /** 顏色、形狀、數字和字母只和同類比，才不會「紅色」和蘋果放在一起 */

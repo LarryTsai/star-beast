@@ -89,6 +89,7 @@ export function RoomScreen({ game, me, worn, onExit, onCloset }: Props) {
           place={scenery}
           me={me}
           worn={worn}
+          numberRange={game.snapshot.settings.numberRange}
           onExit={() => setFinding(false)}
           frame={(room, controls) => <RoomFrame room={room} controls={controls} />}
         />

@@ -28,7 +28,7 @@ SANTA_LINES = ("santaHello-", "santaDance-", "santaGift-", "santaRest-")
 # 先放慢再加快播放：音調提高約 12%，語速維持原本
 PITCH = 1.12
 SPEED = 0.9
-# 單字和公主的請求唸慢一點，孩子才跟得上
+# 單字、加減法題目和公主的請求唸慢一點，孩子才跟得上
 WORD_SPEED = 0.75
 HIGHEST_NUMBER = 200
 TARGET_RMS = 0.1
@@ -74,7 +74,7 @@ for line_id, text in lines.items():
         continue
     if missing_only and (out / f"{line_id}.mp3").exists():
         continue
-    speed = WORD_SPEED if line_id.startswith(("word-", "find-", "quest-ask-")) else SPEED
+    speed = WORD_SPEED if line_id.startswith(("word-", "find-", "quest-ask-", "math-")) else SPEED
     santa = line_id.startswith(SANTA_LINES)
     voice = SANTA_VOICE if santa else PRINCESS_VOICE if line_id.startswith(("princess-", "dress-", "quest-")) else VOICE
     samples, rate = tts.create(text, voice=voice, speed=speed, lang="en-us")

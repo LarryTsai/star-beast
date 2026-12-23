@@ -1,12 +1,22 @@
 import { CREATURES } from "../features/creature-system/creatures";
 import { DRESSES, PRINCESSES } from "../features/princesses/princesses";
 import { TOYS } from "../features/room/toys";
-import { CHILD_ID, DEFAULT_PROFILE, DEFAULT_SETTINGS, PET_NAME_MAX, STARTER_CREATURE_ID } from "../shared/constants/defaults";
+import {
+  CHILD_ID,
+  DEFAULT_PROFILE,
+  DEFAULT_SETTINGS,
+  NUMBER_HIGHEST,
+  NUMBER_LOWEST,
+  NUMBER_SPAN,
+  PET_NAME_MAX,
+  STARTER_CREATURE_ID,
+} from "../shared/constants/defaults";
 import type {
   EvolutionRecord,
   GameProfile,
   GameSettings,
   Gift,
+  NumberRange,
   PrincessRecord,
   RoomItem,
   StarTransaction,
@@ -246,6 +256,12 @@ function readPetName(value: unknown): string {
   return value;
 }
 
+function readNumberRange(value: unknown): NumberRange {
+  const o = asObject(value);
+  const from = asInteger(o.from, NUMBER_LOWEST, NUMBER_HIGHEST - NUMBER_SPAN);
+  return { from, to: asInteger(o.to, from + NUMBER_SPAN, NUMBER_HIGHEST) };
+}
+
 function readSettings(value: unknown): GameSettings {
   const o: Record<string, unknown> = { ...withDefaults(asObject(value)) };
   const flag = (name: keyof GameSettings) => {
@@ -278,5 +294,6 @@ function readSettings(value: unknown): GameSettings {
     gifts: readGifts(o.gifts),
     roomTheme: asOneOf(o.roomTheme, ["bedroom", "garden", "space"]),
     petName: readPetName(o.petName),
+    numberRange: readNumberRange(o.numberRange),
   };
 }

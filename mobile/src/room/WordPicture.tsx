@@ -37,15 +37,23 @@ export function WordPicture({ thing, size }: { thing: Thing; size: number }) {
     const each = size / Math.max(columns, 2);
     return (
       <View style={[styles.many, { width: each * columns }]}>
-        {Array.from({ length: thing.count }, (_, i) => (
-          <Image key={i} source={PICTURES.star!} fadeDuration={0} style={{ width: each, height: each }} />
-        ))}
+        {Array.from({ length: thing.count }, (_, i) =>
+          // 加減法的選項畫題目裡的東西，其他畫星星
+          thing.emoji ? (
+            <Text key={i} allowFontScaling={false} style={{ width: each, fontSize: each * 0.78, lineHeight: each, textAlign: "center" }}>
+              {thing.emoji}
+            </Text>
+          ) : (
+            <Image key={i} source={PICTURES.star!} fadeDuration={0} style={{ width: each, height: each }} />
+          ),
+        )}
       </View>
     );
   }
   if (thing.text) {
     return (
-      <Text allowFontScaling={false} style={[styles.text, { fontSize: size * 0.82, lineHeight: size }]}>
+      // 三位數的 100 要縮小才放得進卡片
+      <Text allowFontScaling={false} style={[styles.text, { fontSize: size * (thing.text.length > 2 ? 0.56 : 0.82), lineHeight: size }]}>
         {thing.text}
       </Text>
     );

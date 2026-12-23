@@ -1,4 +1,4 @@
-import type { GameProfile, GameSettings } from "../types/game";
+import type { GameProfile, GameSettings, NumberRange } from "../types/game";
 
 /** 單一兒童檔案，MVP 固定使用同一個 ID */
 export const CHILD_ID = "child-1";
@@ -8,6 +8,12 @@ export const STARTER_CREATURE_ID = "starter";
 export const MAX_OPEN_STAGE = 1;
 
 export const PET_NAME_MAX = 8;
+
+/** 「聽數字」可以設定的範圍；最大和最小至少差 NUMBER_SPAN，三個選項才不會太像 */
+export const NUMBER_LOWEST = 1;
+export const NUMBER_HIGHEST = 100;
+export const NUMBER_SPAN = 5;
+export const DEFAULT_NUMBER_RANGE: NumberRange = { from: 1, to: 10 };
 
 export const DEFAULT_PROFILE: GameProfile = {
   childId: CHILD_ID,
@@ -37,4 +43,5 @@ export const DEFAULT_SETTINGS: GameSettings = {
   ],
   roomTheme: "bedroom",
   petName: "",
+  numberRange: DEFAULT_NUMBER_RANGE,
 };

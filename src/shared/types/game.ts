@@ -38,6 +38,13 @@ export interface GameSettings {
   roomTheme: RoomTheme;
   /** 孩子幫精靈取的名字，進化後沿用；空字串代表還沒取 */
   petName: string;
+  /** 「聽數字」出題的範圍，包含頭尾 */
+  numberRange: NumberRange;
+}
+
+export interface NumberRange {
+  from: number;
+  to: number;
 }
 
 export type RoomTheme = "bedroom" | "garden" | "space";
