@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { companionOf, PRINCESSES, type Dress, type PrincessMove } from "@game/features/princesses/princesses";
 import {
   QUEST_DRESS,
-  QUEST_RIBBON,
+  QUEST_RIBBONS,
   questOf,
   questQuestions,
   sewing,
@@ -75,7 +75,7 @@ function Story({ game, onExit, onCloset, record, quest }: Props & { record: Prin
     setDress(made);
     setPhase("saved");
     audio.play("evolved");
-    say(made ? QUEST_DRESS : QUEST_RIBBON);
+    say(made ? QUEST_DRESS : QUEST_RIBBONS[Math.floor(Math.random() * QUEST_RIBBONS.length)]!);
     move(made ? "twirl" : "curtsy");
   }
 
