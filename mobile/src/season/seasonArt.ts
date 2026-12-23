@@ -72,6 +72,8 @@ const SEASON_ART: Partial<Record<SeasonId, SeasonArt>> = {
     },
   },
   lunarNewYear: {
+    home: require("../../../public/backgrounds/home-lunar-new-year.webp"),
+    bedroom: require("../../../public/backgrounds/room-bedroom-lunar-new-year.webp"),
     outfit: {
       rig: lunarRig,
       hat: require("../../../public/seasons/lunarNewYear/hat.webp"),
