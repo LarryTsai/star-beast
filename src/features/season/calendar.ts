@@ -1,6 +1,6 @@
 import type { Festival } from "../../engine/audio-engine/effects";
 import { festivalPeriods } from "../vocabulary/vocabulary";
-import { SEASONS, type SeasonId } from "./seasons";
+import { seasonPeriods, type SeasonId } from "./seasons";
 
 export const FESTIVAL_NAMES: Record<Festival, string> = {
   lunarNewYear: "春節",
@@ -26,16 +26,16 @@ const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), d
 
 /** 單字和換裝兩個期間合在一起，給家長看「這段時間會有活動」 */
 function periodsOf(year: number) {
+  const seasons = seasonPeriods(year);
   return festivalPeriods(year).map(({ festival, from, to }) => {
-    const season = SEASONS.find((s) => s.id === festival);
+    const season = seasons.find((s) => s.id === festival);
     if (!season) return { festival, from, to };
-    const at = (monthDay: string) => {
-      const [month, day] = monthDay.split("-").map(Number) as [number, number];
-      return new Date(year, month - 1, day);
+    return {
+      festival,
+      from: season.from < from ? season.from : from,
+      to: season.to > to ? season.to : to,
+      dressUp: season.id,
     };
-    const start = at(season.from);
-    const end = at(season.to);
-    return { festival, from: start < from ? start : from, to: end > to ? end : to, dressUp: season.id };
   });
 }
 

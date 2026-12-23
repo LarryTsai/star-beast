@@ -17,7 +17,7 @@ export interface VisitEvent {
   name: string;
   hostAction: ActionId;
   visitorAction: ActionId;
-  prop?: "ball" | "star" | "present";
+  prop?: "ball" | "star" | "present" | "redEnvelope";
   lines: VisitLine[];
   durationMs: number;
   cooldownMs: number;
@@ -154,6 +154,53 @@ export const SEASON_EVENTS: Partial<Record<SeasonId, readonly VisitEvent[]>> = {
       hostAction: "nap",
       visitorAction: "nap",
       lines: [{ who: "visitor", pool: "santaRest", atMs: 1400 }],
+    },
+  ],
+  lunarNewYear: [
+    {
+      ...common,
+      id: "lion-hello",
+      name: "新年快樂",
+      hostAction: "feetJump",
+      visitorAction: "celebrate",
+      lines: [
+        { who: "visitor", pool: "lionHello", atMs: 1200 },
+        { who: "host", pool: "lionThanks", atMs: 4600 },
+      ],
+    },
+    {
+      ...common,
+      id: "lion-dance",
+      name: "舞獅",
+      durationMs: 11_000,
+      hostAction: "dance",
+      visitorAction: "dance",
+      lines: [
+        { who: "visitor", pool: "lionDance", atMs: 1200 },
+        { who: "host", pool: "happy", atMs: 5400 },
+      ],
+    },
+    {
+      ...common,
+      id: "lion-gift",
+      name: "送紅包",
+      durationMs: 10_000,
+      hostAction: "celebrate",
+      visitorAction: "bodyTickle",
+      prop: "redEnvelope",
+      lines: [
+        { who: "visitor", pool: "lionGift", atMs: 1200 },
+        { who: "host", pool: "lionThanks", atMs: 5600 },
+      ],
+    },
+    {
+      ...common,
+      id: "lion-rest",
+      name: "休息",
+      durationMs: 12_000,
+      hostAction: "nap",
+      visitorAction: "nap",
+      lines: [{ who: "visitor", pool: "lionRest", atMs: 1400 }],
     },
   ],
 };

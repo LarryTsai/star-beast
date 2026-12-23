@@ -17,8 +17,8 @@ const FLAKES = [
   [78, 14, 9000, 4300], [86, 20, 11500, 6800], [94, 12, 8000, 2100], [47, 15, 13000, 9300],
 ] as const;
 
-/** 聖誕期間首頁飄的雪；不擋住觸控，減少動畫時不顯示 */
-export function Snowfall() {
+/** 聖誕期間首頁飄的雪，春節換成梅花花瓣；不擋住觸控，減少動畫時不顯示 */
+export function Snowfall({ flake = "❄" }: { flake?: string }) {
   const still = useStill();
   if (still) return null;
   return (
@@ -40,7 +40,7 @@ export function Snowfall() {
             },
           ]}
         >
-          ❄
+          {flake}
         </Animated.Text>
       ))}
     </View>

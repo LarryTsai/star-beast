@@ -41,6 +41,14 @@ const LUNAR_DATES: Record<number, [string, string, string, string]> = {
   2031: ["01-23", "02-06", "06-24", "10-01"],
 };
 
+/** 這一年農曆節日的國曆日期（月-日）；表裡沒有的年份回傳 undefined */
+export function lunarDates(year: number) {
+  const dates = LUNAR_DATES[year];
+  if (!dates) return undefined;
+  const [newYear, lantern, dragonBoat, moon] = dates;
+  return { newYear, lantern, dragonBoat, moon };
+}
+
 export interface FestivalPeriod {
   festival: Festival;
   /** 當地日期的午夜，頭尾都算 */

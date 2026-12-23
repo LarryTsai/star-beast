@@ -108,7 +108,7 @@ export function VisitScene({ width, event, host, guest, stay, special }: Props) 
           ]}
         />
       )}
-      {moving && event.prop === "present" && (
+      {moving && (event.prop === "present" || event.prop === "redEnvelope") && (
         <Animated.Text
           style={[
             styles.prop,
@@ -122,7 +122,7 @@ export function VisitScene({ width, event, host, guest, stay, special }: Props) 
             },
           ]}
         >
-          🎁
+          {event.prop === "redEnvelope" ? "🧧" : "🎁"}
         </Animated.Text>
       )}
       {moving && event.prop === "star" && (

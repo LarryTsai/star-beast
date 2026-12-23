@@ -11,7 +11,7 @@ import { COLORS } from "../ui/theme";
 import { T } from "../ui/ui";
 import { Section } from "./controls";
 
-const GUESTS: Record<SeasonId, string> = { christmas: "🎅 聖誕老公公", halloween: "🧙 小女巫" };
+const GUESTS: Record<SeasonId, string> = { christmas: "🎅 聖誕老公公", halloween: "🧙 小女巫", lunarNewYear: "🦁 小舞獅" };
 const dateText = (date: Date) => `${date.getMonth() + 1}/${date.getDate()}`;
 
 /** 節日期間孩子會看到的東西 */
@@ -29,6 +29,7 @@ function whatHappens({ festival, dressUp }: FestivalDates, snapshot: GameSnapsho
         : `${GUESTS[dressUp]}（「其他精靈會來串門子」已關閉，不會出現）`,
     );
   if (festival === "christmas" && seasonsEnabled) things.push("首頁會下雪");
+  if (festival === "lunarNewYear" && seasonsEnabled && art.home) things.push("首頁飄著梅花花瓣");
   return things;
 }
 

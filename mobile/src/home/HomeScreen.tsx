@@ -125,6 +125,7 @@ export function HomeScreen({ game, creature, dayPart, onOpen, onGo, onStickerBoo
         我的家
       </Button>
       {holiday === "christmas" && <Snowfall />}
+      {holiday === "lunarNewYear" && <Snowfall flake="🌸" />}
       {dark > 0 && (
         <T size={2.6} style={styles.moon}>
           🌙
@@ -387,6 +388,7 @@ const GRASS = 88;
 const GUEST_CALLS: Record<string, { emoji: string; label: string }> = {
   christmas: { emoji: "🎅", label: "叫聖誕老公公來玩" },
   halloween: { emoji: "🧙", label: "叫小女巫來玩" },
+  lunarNewYear: { emoji: "🦁", label: "叫小舞獅來玩" },
 };
 
 const onGrass = (item: RoomItem): RoomItem =>
