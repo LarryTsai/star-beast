@@ -92,7 +92,16 @@
     {"en": "Float", "zh": "飄浮", "say": "Float like a balloon!"},
     {"en": "Fast", "zh": "快", "say": "The rocket is fast!"},
     {"en": "Big", "zh": "大", "say": "The sun is very big!"},
-    {"en": "Far", "zh": "遠", "say": "The stars are far away!"}
+    {"en": "Far", "zh": "遠", "say": "The stars are far away!"},
+    {"en": "Galaxy", "zh": "銀河", "say": "The galaxy has many stars!", "ask": "Where is the galaxy?", "emoji": "🌌"},
+    {"en": "UFO", "zh": "飛碟", "say": "Look! A flying saucer!", "ask": "Where is the UFO?", "emoji": "🛸"},
+    {"en": "Satellite", "zh": "人造衛星", "say": "The satellite goes around Earth!", "ask": "Where is the satellite?", "emoji": "🛰️"},
+    {"en": "Shooting star", "zh": "流星", "say": "Make a wish on a shooting star!", "ask": "Where is the shooting star?", "emoji": "🌠"},
+    {"en": "Full moon", "zh": "滿月", "say": "The full moon is round!", "ask": "Where is the full moon?", "emoji": "🌕"},
+    {"en": "Half moon", "zh": "半月", "say": "Look! It is a half moon!", "ask": "Where is the half moon?", "emoji": "🌓"},
+    {"en": "Space monster", "zh": "太空怪獸", "say": "Hello, friendly space monster!", "ask": "Where is the space monster?", "emoji": "👾"},
+    {"en": "Sparkles", "zh": "閃閃亮亮", "say": "Sparkle, sparkle, shine!", "ask": "Where are the sparkles?", "emoji": "✨"},
+    {"en": "Night sky", "zh": "夜空", "say": "The night sky is full of stars!", "ask": "Where is the night sky?", "emoji": "🌃"}
   ],
   "forest": [
     {"en": "Forest", "zh": "森林", "say": "Walk in the forest!"},
@@ -132,11 +141,19 @@
     {"en": "Shell", "zh": "貝殼", "say": "I found a shell!", "ask": "Where is the shell?", "emoji": "🐚"},
     {"en": "Sand", "zh": "沙子", "say": "Play in the sand!"},
     {"en": "Wave", "zh": "海浪", "say": "Here comes a big wave!", "ask": "Where is the wave?", "emoji": "🌊"},
-    {"en": "Beach", "zh": "海灘", "say": "Let's go to the beach!"},
+    {"en": "Beach", "zh": "海灘", "say": "Let's go to the beach!", "ask": "Where is the beach?", "emoji": "🏖️"},
     {"en": "Boat", "zh": "小船", "say": "Row the boat!", "ask": "Where is the boat?", "emoji": "⛵"},
     {"en": "Island", "zh": "島", "say": "A little island!", "ask": "Where is the island?", "emoji": "🏝️"},
     {"en": "Swim", "zh": "游泳", "say": "I can swim!"},
-    {"en": "Bubble", "zh": "泡泡", "say": "Pop the bubble!"}
+    {"en": "Bubble", "zh": "泡泡", "say": "Pop the bubble!"},
+    {"en": "Shrimp", "zh": "蝦子", "say": "The shrimp is tiny!", "ask": "Where is the shrimp?", "emoji": "🦐"},
+    {"en": "Squid", "zh": "魷魚", "say": "The squid swims fast!", "ask": "Where is the squid?", "emoji": "🦑"},
+    {"en": "Lobster", "zh": "龍蝦", "say": "The lobster has big claws!", "ask": "Where is the lobster?", "emoji": "🦞"},
+    {"en": "Pufferfish", "zh": "河豚", "say": "The pufferfish puffs up!", "ask": "Where is the pufferfish?", "emoji": "🐡"},
+    {"en": "Tropical fish", "zh": "熱帶魚", "say": "The tropical fish is colorful!", "ask": "Where is the tropical fish?", "emoji": "🐠"},
+    {"en": "Otter", "zh": "水獺", "say": "The otter floats on its back!", "ask": "Where is the otter?", "emoji": "🦦"},
+    {"en": "Anchor", "zh": "錨", "say": "Drop the anchor!", "ask": "Where is the anchor?", "emoji": "⚓"},
+    {"en": "Mermaid", "zh": "美人魚", "say": "The mermaid sings in the sea!", "ask": "Where is the mermaid?", "emoji": "🧜‍♀️"}
   ],
   "lunarNewYear": [
     {"en": "Happy New Year", "zh": "新年快樂", "say": "Happy New Year, everyone!"},
@@ -296,7 +313,12 @@
     {"en": "Police car", "zh": "警車", "say": "The police car is fast!", "ask": "Where is the police car?", "emoji": "🚓"},
     {"en": "Tractor", "zh": "拖拉機", "say": "The tractor is on the farm!", "ask": "Where is the tractor?", "emoji": "🚜"},
     {"en": "Ship", "zh": "輪船", "say": "The ship is on the sea!", "ask": "Where is the ship?", "emoji": "🚢"},
-    {"en": "Scooter", "zh": "滑板車", "say": "I ride my scooter!", "ask": "Where is the scooter?", "emoji": "🛴"}
+    {"en": "Scooter", "zh": "滑板車", "say": "I ride my scooter!", "ask": "Where is the scooter?", "emoji": "🛴"},
+    {"en": "Racing car", "zh": "賽車", "say": "Zoom! The racing car is so fast!", "ask": "Where is the racing car?", "emoji": "🏎️"},
+    {"en": "Skateboard", "zh": "滑板", "say": "Roll on the skateboard!", "ask": "Where is the skateboard?", "emoji": "🛹"},
+    {"en": "Canoe", "zh": "獨木舟", "say": "Paddle the canoe!", "ask": "Where is the canoe?", "emoji": "🛶"},
+    {"en": "Sled", "zh": "雪橇", "say": "Slide down on the sled!", "ask": "Where is the sled?", "emoji": "🛷"},
+    {"en": "Cable car", "zh": "纜車", "say": "The cable car goes up the hill!", "ask": "Where is the cable car?", "emoji": "🚡"}
   ],
   "body": [
     {"en": "Eye", "zh": "眼睛", "say": "I see with my eyes!", "ask": "Where is the eye?", "emoji": "👁️"},
@@ -309,7 +331,16 @@
     {"en": "Arm", "zh": "手臂", "say": "My arm is strong!", "ask": "Where is the arm?", "emoji": "💪"},
     {"en": "Tooth", "zh": "牙齒", "say": "Brush your teeth!", "ask": "Where is the tooth?", "emoji": "🦷"},
     {"en": "Tongue", "zh": "舌頭", "say": "Stick out your tongue!", "ask": "Where is the tongue?", "emoji": "👅"},
-    {"en": "Finger", "zh": "手指", "say": "Wiggle your finger!", "ask": "Where is the finger?", "emoji": "☝️"}
+    {"en": "Finger", "zh": "手指", "say": "Wiggle your finger!", "ask": "Where is the finger?", "emoji": "☝️"},
+    {"en": "Thumb", "zh": "大拇指", "say": "Thumbs up! Good job!", "ask": "Where is the thumb?", "emoji": "👍"},
+    {"en": "Fist", "zh": "拳頭", "say": "Make a fist!", "ask": "Where is the fist?", "emoji": "✊"},
+    {"en": "Footprints", "zh": "腳印", "say": "Look at the footprints!", "ask": "Where are the footprints?", "emoji": "👣"},
+    {"en": "Bone", "zh": "骨頭", "say": "Bones make me strong!", "ask": "Where is the bone?", "emoji": "🦴"},
+    {"en": "Brain", "zh": "大腦", "say": "My brain helps me think!", "ask": "Where is the brain?", "emoji": "🧠"},
+    {"en": "Hands", "zh": "雙手", "say": "Raise your hands!", "ask": "Where are the hands?", "emoji": "🙌"},
+    {"en": "Eyes", "zh": "一雙眼睛", "say": "Look with your eyes!", "ask": "Where are the eyes?", "emoji": "👀"},
+    {"en": "Beard", "zh": "鬍子", "say": "Grandpa has a beard!", "ask": "Where is the beard?", "emoji": "🧔"},
+    {"en": "Nails", "zh": "指甲", "say": "Look at my shiny nails!", "ask": "Where are the nails?", "emoji": "💅"}
   ],
   "clothes": [
     {"en": "Shirt", "zh": "上衣", "say": "Put on your shirt!", "ask": "Where is the shirt?", "emoji": "👕"},
@@ -325,7 +356,14 @@
     {"en": "Backpack", "zh": "書包", "say": "Pack your backpack!", "ask": "Where is the backpack?", "emoji": "🎒"},
     {"en": "Crown", "zh": "皇冠", "say": "The crown is shiny!", "ask": "Where is the crown?", "emoji": "👑"},
     {"en": "Ring", "zh": "戒指", "say": "The ring sparkles!", "ask": "Where is the ring?", "emoji": "💍"},
-    {"en": "Boots", "zh": "靴子", "say": "Splash in your boots!", "ask": "Where are the boots?", "emoji": "👢"}
+    {"en": "Boots", "zh": "靴子", "say": "Splash in your boots!", "ask": "Where are the boots?", "emoji": "👢"},
+    {"en": "Cap", "zh": "棒球帽", "say": "Wear your cap!", "ask": "Where is the cap?", "emoji": "🧢"},
+    {"en": "Bow", "zh": "蝴蝶結", "say": "What a pretty bow!", "ask": "Where is the bow?", "emoji": "🎀"},
+    {"en": "Watch", "zh": "手錶", "say": "Look at my watch!", "ask": "Where is the watch?", "emoji": "⌚"},
+    {"en": "Purse", "zh": "錢包", "say": "Put it in the purse!", "ask": "Where is the purse?", "emoji": "👛"},
+    {"en": "Sunglasses", "zh": "太陽眼鏡", "say": "Sunglasses for sunny days!", "ask": "Where are the sunglasses?", "emoji": "🕶️"},
+    {"en": "Tie", "zh": "領帶", "say": "What a nice tie!", "ask": "Where is the tie?", "emoji": "👔"},
+    {"en": "Sandals", "zh": "涼鞋", "say": "Sandals for summer!", "ask": "Where are the sandals?", "emoji": "👡"}
   ],
   "things": [
     {"en": "Scissors", "zh": "剪刀", "say": "Snip, snip, scissors!", "ask": "Where are the scissors?", "emoji": "✂️"},
@@ -357,7 +395,14 @@
     {"en": "Violin", "zh": "小提琴", "say": "Play the violin!", "ask": "Where is the violin?", "emoji": "🎻"},
     {"en": "Microphone", "zh": "麥克風", "say": "Sing a song!", "ask": "Where is the microphone?", "emoji": "🎤"},
     {"en": "Basketball", "zh": "籃球", "say": "Bounce the basketball!", "ask": "Where is the basketball?", "emoji": "🏀"},
-    {"en": "Baseball", "zh": "棒球", "say": "Throw the baseball!", "ask": "Where is the baseball?", "emoji": "⚾"}
+    {"en": "Baseball", "zh": "棒球", "say": "Throw the baseball!", "ask": "Where is the baseball?", "emoji": "⚾"},
+    {"en": "Dice", "zh": "骰子", "say": "Roll the dice!", "ask": "Where is the dice?", "emoji": "🎲"},
+    {"en": "Paints", "zh": "顏料", "say": "Let's paint a picture!", "ask": "Where are the paints?", "emoji": "🎨"},
+    {"en": "Merry-go-round", "zh": "旋轉木馬", "say": "Round and round we go!", "ask": "Where is the merry-go-round?", "emoji": "🎠"},
+    {"en": "Ferris wheel", "zh": "摩天輪", "say": "Up, up on the Ferris wheel!", "ask": "Where is the Ferris wheel?", "emoji": "🎡"},
+    {"en": "Saxophone", "zh": "薩克斯風", "say": "Play the saxophone!", "ask": "Where is the saxophone?", "emoji": "🎷"},
+    {"en": "Bowling", "zh": "保齡球", "say": "Knock down the pins!", "ask": "Where is the bowling ball?", "emoji": "🎳"},
+    {"en": "Tennis ball", "zh": "網球", "say": "Hit the tennis ball!", "ask": "Where is the tennis ball?", "emoji": "🎾"}
   ],
   "people": [
     {"en": "Baby", "zh": "寶寶", "say": "The baby is cute!", "ask": "Where is the baby?", "emoji": "👶"},
@@ -373,7 +418,15 @@
     {"en": "Police officer", "zh": "警察", "say": "The police officer keeps us safe!", "ask": "Where is the police officer?", "emoji": "👮"},
     {"en": "Chef", "zh": "廚師", "say": "The chef cooks yummy food!", "ask": "Where is the chef?", "emoji": "👨‍🍳"},
     {"en": "Farmer", "zh": "農夫", "say": "The farmer grows food!", "ask": "Where is the farmer?", "emoji": "👨‍🌾"},
-    {"en": "Princess", "zh": "公主", "say": "The princess is pretty!", "ask": "Where is the princess?", "emoji": "👸"}
+    {"en": "Princess", "zh": "公主", "say": "The princess is pretty!", "ask": "Where is the princess?", "emoji": "👸"},
+    {"en": "Builder", "zh": "建築工人", "say": "The builder makes a house!", "ask": "Where is the builder?", "emoji": "👷"},
+    {"en": "Artist", "zh": "畫家", "say": "The artist paints a picture!", "ask": "Where is the artist?", "emoji": "👩‍🎨"},
+    {"en": "Scientist", "zh": "科學家", "say": "The scientist loves to learn!", "ask": "Where is the scientist?", "emoji": "👨‍🔬"},
+    {"en": "Pilot", "zh": "機長", "say": "The pilot flies the plane!", "ask": "Where is the pilot?", "emoji": "👩‍✈️"},
+    {"en": "Singer", "zh": "歌手", "say": "The singer sings a song!", "ask": "Where is the singer?", "emoji": "👩‍🎤"},
+    {"en": "Prince", "zh": "王子", "say": "The prince is kind!", "ask": "Where is the prince?", "emoji": "🤴"},
+    {"en": "Fairy", "zh": "小仙子", "say": "The fairy can fly!", "ask": "Where is the fairy?", "emoji": "🧚"},
+    {"en": "Superhero", "zh": "超級英雄", "say": "The superhero helps everyone!", "ask": "Where is the superhero?", "emoji": "🦸"}
   ],
   "feelings": [
     {"en": "Glad", "zh": "開心", "say": "I am so glad!", "ask": "Who is glad?", "emoji": "😄"},
@@ -384,7 +437,18 @@
     {"en": "Sick", "zh": "生病", "say": "Get well soon!", "ask": "Who is sick?", "emoji": "🤒"},
     {"en": "Silly", "zh": "搞笑", "say": "You are so silly!", "ask": "Who is silly?", "emoji": "😜"},
     {"en": "In love", "zh": "好喜歡", "say": "I love it!", "ask": "Who is in love?", "emoji": "😍"},
-    {"en": "Cool", "zh": "好酷", "say": "You look cool!", "ask": "Who is cool?", "emoji": "😎"}
+    {"en": "Cool", "zh": "好酷", "say": "You look cool!", "ask": "Who is cool?", "emoji": "😎"},
+    {"en": "Scared", "zh": "害怕", "say": "It's okay to be scared. I'm here!", "ask": "Who is scared?", "emoji": "😨"},
+    {"en": "Shy", "zh": "害羞", "say": "It's okay to be shy!", "ask": "Who is shy?", "emoji": "😊"},
+    {"en": "Excited", "zh": "興奮", "say": "Yay! I am so excited!", "ask": "Who is excited?", "emoji": "🤩"},
+    {"en": "Worried", "zh": "擔心", "say": "Don't worry. We can do it together!", "ask": "Who is worried?", "emoji": "😟"},
+    {"en": "Thinking", "zh": "想一想", "say": "Hmm, let me think!", "ask": "Who is thinking?", "emoji": "🤔"},
+    {"en": "Quiet", "zh": "安靜", "say": "Shh! Let's be quiet!", "ask": "Who is quiet?", "emoji": "🤫"},
+    {"en": "Laughing", "zh": "大笑", "say": "Ha ha! That is so funny!", "ask": "Who is laughing?", "emoji": "😂"},
+    {"en": "Cold", "zh": "好冷", "say": "Brr! Let's put on a coat!", "ask": "Who is cold?", "emoji": "🥶"},
+    {"en": "Hot", "zh": "好熱", "say": "Phew! Let's drink some water!", "ask": "Who is hot?", "emoji": "🥵"},
+    {"en": "Hungry", "zh": "肚子餓", "say": "Yum! Time for a snack!", "ask": "Who is hungry?", "emoji": "😋"},
+    {"en": "Calm", "zh": "平靜", "say": "Breathe in, breathe out. I feel calm!", "ask": "Who is calm?", "emoji": "😌"}
   ],
   "nature": [
     {"en": "Snowflake", "zh": "雪花", "say": "The snowflake is cold!", "ask": "Where is the snowflake?", "emoji": "❄️"},
@@ -396,7 +460,11 @@
     {"en": "Cactus", "zh": "仙人掌", "say": "The cactus is spiky!", "ask": "Where is the cactus?", "emoji": "🌵"},
     {"en": "Palm tree", "zh": "椰子樹", "say": "The palm tree is tall!", "ask": "Where is the palm tree?", "emoji": "🌴"},
     {"en": "Volcano", "zh": "火山", "say": "Boom! The volcano is hot!", "ask": "Where is the volcano?", "emoji": "🌋"},
-    {"en": "Clover", "zh": "幸運草", "say": "The clover is lucky!", "ask": "Where is the clover?", "emoji": "🍀"}
+    {"en": "Clover", "zh": "幸運草", "say": "The clover is lucky!", "ask": "Where is the clover?", "emoji": "🍀"},
+    {"en": "Sprout", "zh": "嫩芽", "say": "A little sprout is growing!", "ask": "Where is the sprout?", "emoji": "🌱"},
+    {"en": "Wind", "zh": "風", "say": "Whoosh! The wind is blowing!", "ask": "Where is the wind?", "emoji": "🌬️"},
+    {"en": "Maple leaf", "zh": "楓葉", "say": "The maple leaf is red!", "ask": "Where is the maple leaf?", "emoji": "🍁"},
+    {"en": "Pine tree", "zh": "松樹", "say": "The pine tree is green!", "ask": "Where is the pine tree?", "emoji": "🌲"}
   ],
   "colors": [
     {"en": "Red", "zh": "紅色", "say": "Red like a strawberry!", "ask": "Where is red?", "picture": "color-red", "color": "#e53935"},
@@ -409,7 +477,16 @@
     {"en": "Brown", "zh": "咖啡色", "say": "Brown like a bear!", "ask": "Where is brown?", "picture": "color-brown", "color": "#795548"},
     {"en": "Black", "zh": "黑色", "say": "Black like the night!", "ask": "Where is black?", "picture": "color-black", "color": "#1b1b1f"},
     {"en": "White", "zh": "白色", "say": "White like snow!", "ask": "Where is white?", "picture": "color-white", "color": "#ffffff"},
-    {"en": "Gray", "zh": "灰色", "say": "Gray like an elephant!", "ask": "Where is gray?", "picture": "color-gray", "color": "#9e9e9e"}
+    {"en": "Gray", "zh": "灰色", "say": "Gray like an elephant!", "ask": "Where is gray?", "picture": "color-gray", "color": "#9e9e9e"},
+    {"en": "Gold", "zh": "金色", "say": "Gold like a crown!", "ask": "Where is gold?", "picture": "color-gold", "color": "#d4a017"},
+    {"en": "Silver", "zh": "銀色", "say": "Silver like a spoon!", "ask": "Where is silver?", "picture": "color-silver", "color": "#b8bec6"},
+    {"en": "Light blue", "zh": "淺藍色", "say": "Light blue like a swimming pool!", "ask": "Where is light blue?", "picture": "color-light-blue", "color": "#81d4fa"},
+    {"en": "Dark blue", "zh": "深藍色", "say": "Dark blue like the deep sea!", "ask": "Where is dark blue?", "picture": "color-dark-blue", "color": "#1a3a8f"},
+    {"en": "Light green", "zh": "淺綠色", "say": "Light green like a new leaf!", "ask": "Where is light green?", "picture": "color-light-green", "color": "#9ccc65"},
+    {"en": "Dark green", "zh": "深綠色", "say": "Dark green like a pine tree!", "ask": "Where is dark green?", "picture": "color-dark-green", "color": "#1b5e20"},
+    {"en": "Turquoise", "zh": "藍綠色", "say": "Turquoise like the tropical sea!", "ask": "Where is turquoise?", "picture": "color-turquoise", "color": "#26c6da"},
+    {"en": "Light purple", "zh": "淺紫色", "say": "Light purple like lavender!", "ask": "Where is light purple?", "picture": "color-light-purple", "color": "#ce93d8"},
+    {"en": "Beige", "zh": "米色", "say": "Beige like the sand!", "ask": "Where is beige?", "picture": "color-beige", "color": "#e6cfa1"}
   ],
   "shapes": [
     {"en": "Circle", "zh": "圓形", "say": "Round like a ball!", "ask": "Where is the circle?", "shape": "M50 8a42 42 0 1 0 0 84a42 42 0 1 0 0-84z"},
@@ -421,7 +498,17 @@
     {"en": "Diamond", "zh": "菱形", "say": "The diamond is shiny!", "ask": "Where is the diamond?", "shape": "M50 4L86 50L50 96L14 50z"},
     {"en": "Crescent", "zh": "月牙形", "say": "It looks like the moon!", "ask": "Where is the crescent?", "shape": "M66 8A44 44 0 1 0 66 92A36 46 0 0 1 66 8z"},
     {"en": "Cross", "zh": "十字形", "say": "A cross has four arms!", "ask": "Where is the cross?", "shape": "M36 8h28v28h28v28h-28v28h-28v-28h-28v-28h28z"},
-    {"en": "Hexagon", "zh": "六角形", "say": "A hexagon has six sides!", "ask": "Where is the hexagon?", "shape": "M27 10h46l23 40l-23 40h-46l-23-40z"}
+    {"en": "Hexagon", "zh": "六角形", "say": "A hexagon has six sides!", "ask": "Where is the hexagon?", "shape": "M27 10h46l23 40l-23 40h-46l-23-40z"},
+    {"en": "Star", "zh": "星形", "say": "A star has five points!", "ask": "Where is the star?", "picture": "shape-star", "shape": "M50 7L61 39L95 39L68 60L78 92L50 73L22 92L32 60L5 39L39 39z"},
+    {"en": "Pentagon", "zh": "五邊形", "say": "A pentagon has five sides!", "ask": "Where is the pentagon?", "shape": "M50 8L94 40L77 91L23 91L6 40z"},
+    {"en": "Octagon", "zh": "八邊形", "say": "An octagon has eight sides!", "ask": "Where is the octagon?", "shape": "M92 68L68 92L32 92L8 68L8 32L32 8L68 8L92 32z"},
+    {"en": "Semicircle", "zh": "半圓形", "say": "A semicircle is half a circle!", "ask": "Where is the semicircle?", "shape": "M6 72A44 44 0 0 1 94 72z"},
+    {"en": "Arrow", "zh": "箭頭", "say": "The arrow points this way!", "ask": "Where is the arrow?", "shape": "M6 38h48v-22l40 34l-40 34v-22h-48z"},
+    {"en": "Trapezoid", "zh": "梯形", "say": "A trapezoid looks like a hill!", "ask": "Where is the trapezoid?", "shape": "M30 24h40l26 54h-92z"},
+    {"en": "Teardrop", "zh": "水滴形", "say": "Drip, drop, a teardrop!", "ask": "Where is the teardrop?", "shape": "M50 4C42 22 18 44 18 64a32 32 0 0 0 64 0C82 44 58 22 50 4z"},
+    {"en": "Cloud", "zh": "雲朵形", "say": "Soft like a cloud!", "ask": "Where is the cloud?", "picture": "shape-cloud", "shape": "M26 78a18 18 0 0 1-2-36a22 22 0 0 1 40-12a18 18 0 0 1 22 20a14 14 0 0 1-2 28z"},
+    {"en": "Parallelogram", "zh": "平行四邊形", "say": "A parallelogram leans over!", "ask": "Where is the parallelogram?", "shape": "M28 26h68l-24 48h-68z"},
+    {"en": "Ring", "zh": "圓環", "say": "A ring has a hole in the middle!", "ask": "Where is the ring?", "picture": "shape-ring", "shape": "M50 6a44 44 0 1 1 0 88a44 44 0 1 1 0-88zM50 30a20 20 0 1 0 0 40a20 20 0 1 0 0-40z"}
   ],
   "counting": [
     {"en": "One", "zh": "一個", "say": "One!", "ask": "Which one has one?", "picture": "count-1", "count": 1},
@@ -433,7 +520,17 @@
     {"en": "Seven", "zh": "七個", "say": "Let's count to seven!", "ask": "Which one has seven?", "picture": "count-7", "count": 7},
     {"en": "Eight", "zh": "八個", "say": "Let's count to eight!", "ask": "Which one has eight?", "picture": "count-8", "count": 8},
     {"en": "Nine", "zh": "九個", "say": "Let's count to nine!", "ask": "Which one has nine?", "picture": "count-9", "count": 9},
-    {"en": "Ten", "zh": "十個", "say": "Let's count to ten!", "ask": "Which one has ten?", "picture": "count-10", "count": 10}
+    {"en": "Ten", "zh": "十個", "say": "Let's count to ten!", "ask": "Which one has ten?", "picture": "count-10", "count": 10},
+    {"en": "Eleven", "zh": "十一個", "say": "Let's count to eleven!", "ask": "Which one has eleven?", "picture": "count-11", "count": 11},
+    {"en": "Twelve", "zh": "十二個", "say": "Let's count to twelve!", "ask": "Which one has twelve?", "picture": "count-12", "count": 12},
+    {"en": "Thirteen", "zh": "十三個", "say": "Let's count to thirteen!", "ask": "Which one has thirteen?", "picture": "count-13", "count": 13},
+    {"en": "Fourteen", "zh": "十四個", "say": "Let's count to fourteen!", "ask": "Which one has fourteen?", "picture": "count-14", "count": 14},
+    {"en": "Fifteen", "zh": "十五個", "say": "Let's count to fifteen!", "ask": "Which one has fifteen?", "picture": "count-15", "count": 15},
+    {"en": "Sixteen", "zh": "十六個", "say": "Let's count to sixteen!", "ask": "Which one has sixteen?", "picture": "count-16", "count": 16},
+    {"en": "Seventeen", "zh": "十七個", "say": "Let's count to seventeen!", "ask": "Which one has seventeen?", "picture": "count-17", "count": 17},
+    {"en": "Eighteen", "zh": "十八個", "say": "Let's count to eighteen!", "ask": "Which one has eighteen?", "picture": "count-18", "count": 18},
+    {"en": "Nineteen", "zh": "十九個", "say": "Let's count to nineteen!", "ask": "Which one has nineteen?", "picture": "count-19", "count": 19},
+    {"en": "Twenty", "zh": "二十個", "say": "Let's count to twenty!", "ask": "Which one has twenty?", "picture": "count-20", "count": 20}
   ],
   "digits": [
     {"en": "Number one", "zh": "數字一", "say": "This is number one!", "ask": "Where is the number one?", "text": "1"},
@@ -445,7 +542,17 @@
     {"en": "Number seven", "zh": "數字七", "say": "This is number seven!", "ask": "Where is the number seven?", "text": "7"},
     {"en": "Number eight", "zh": "數字八", "say": "This is number eight!", "ask": "Where is the number eight?", "text": "8"},
     {"en": "Number nine", "zh": "數字九", "say": "This is number nine!", "ask": "Where is the number nine?", "text": "9"},
-    {"en": "Number ten", "zh": "數字十", "say": "This is number ten!", "ask": "Where is the number ten?", "text": "10"}
+    {"en": "Number ten", "zh": "數字十", "say": "This is number ten!", "ask": "Where is the number ten?", "text": "10"},
+    {"en": "Number eleven", "zh": "數字十一", "say": "This is number eleven!", "ask": "Where is the number eleven?", "text": "11"},
+    {"en": "Number twelve", "zh": "數字十二", "say": "This is number twelve!", "ask": "Where is the number twelve?", "text": "12"},
+    {"en": "Number thirteen", "zh": "數字十三", "say": "This is number thirteen!", "ask": "Where is the number thirteen?", "text": "13"},
+    {"en": "Number fourteen", "zh": "數字十四", "say": "This is number fourteen!", "ask": "Where is the number fourteen?", "text": "14"},
+    {"en": "Number fifteen", "zh": "數字十五", "say": "This is number fifteen!", "ask": "Where is the number fifteen?", "text": "15"},
+    {"en": "Number sixteen", "zh": "數字十六", "say": "This is number sixteen!", "ask": "Where is the number sixteen?", "text": "16"},
+    {"en": "Number seventeen", "zh": "數字十七", "say": "This is number seventeen!", "ask": "Where is the number seventeen?", "text": "17"},
+    {"en": "Number eighteen", "zh": "數字十八", "say": "This is number eighteen!", "ask": "Where is the number eighteen?", "text": "18"},
+    {"en": "Number nineteen", "zh": "數字十九", "say": "This is number nineteen!", "ask": "Where is the number nineteen?", "text": "19"},
+    {"en": "Number twenty", "zh": "數字二十", "say": "This is number twenty!", "ask": "Where is the number twenty?", "text": "20"}
   ],
   "letters": [
     {"en": "Letter A", "zh": "Apple 蘋果", "say": "A is for apple!", "ask": "Where is the letter A?", "text": "A"},

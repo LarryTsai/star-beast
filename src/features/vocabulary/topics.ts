@@ -33,7 +33,7 @@ export const TOPICS: readonly Topic[] = [
   { id: "feelings", name: "心情", emoji: "😄", groups: ["feelings"] },
   { id: "nature", name: "天氣自然", emoji: "🌈", groups: ["nature"], also: ["sun", "cloud", "rain", "rainbow", "moon", "flower", "tree", "leaf", "mountain"] },
   { id: "sea", name: "海洋", emoji: "🐳", groups: ["sea"] },
-  { id: "space", name: "太空", emoji: "🚀", groups: ["space"] },
+  { id: "space", name: "太空", emoji: "🚀", groups: ["space"], also: ["sun"] },
   { id: "festivals", name: "節日", emoji: "🎄", groups: FESTIVALS },
 ];
 

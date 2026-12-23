@@ -104,6 +104,21 @@ export const dressLine = ({ id, name, en }: Dress): Line => ({
   text: `I love my ${en} dress!\n我好喜歡${name}洋裝！`,
 });
 
+/** 換洋裝時也可能說的話；語音檔名是 princess-dress-序號，新的加在最後面 */
+export const DRESS_UP: readonly Line[] = [
+  { id: "princess-dress-1", text: "Do I look pretty?\n我好看嗎？" },
+  { id: "princess-dress-2", text: "Twirl, twirl! My dress can spin!\n轉圈圈！我的洋裝會轉起來！" },
+  { id: "princess-dress-3", text: "Thank you for picking this dress!\n謝謝你幫我挑洋裝！" },
+  { id: "princess-dress-4", text: "This dress is so soft and comfy!\n這件洋裝好柔軟好舒服！" },
+  { id: "princess-dress-5", text: "You have such good taste!\n你好會挑喔！" },
+];
+
+/** 換上洋裝時說的話：一半說洋裝的名字，一半說別的 */
+export function dressUpLine(dress: Dress, random = Math.random()): Line {
+  if (random < 0.5) return dressLine(dress);
+  return DRESS_UP[Math.min(Math.floor((random - 0.5) * 2 * DRESS_UP.length), DRESS_UP.length - 1)]!;
+}
+
 export type PrincessMove = "walk" | "dance" | "twirl" | "wave" | "curtsy" | "hug";
 
 /** 摸公主時說的話；join 是小星獸一起做的動作 */
@@ -112,4 +127,61 @@ export const PRINCESS_CHAT: readonly { line: Line; move: PrincessMove; join?: "d
   { line: { id: "princess-chat-2", text: "You are so kind!\n你好善良！" }, move: "curtsy" },
   { line: { id: "princess-chat-3", text: "I love it here!\n我好喜歡這裡！" }, move: "twirl" },
   { line: { id: "princess-chat-4", text: "Can I have a hug?\n可以抱一下嗎？" }, move: "hug", join: "hug" },
+  { line: { id: "princess-chat-5", text: "Hello, my friend! I'm so happy to see you!\n嗨，我的朋友！見到你好開心！" }, move: "wave" },
+  { line: { id: "princess-chat-6", text: "Hi! I missed you!\n嗨！我好想你喔！" }, move: "wave" },
+  { line: { id: "princess-chat-7", text: "Shall we play together today?\n今天一起玩好嗎？" }, move: "curtsy" },
+  { line: { id: "princess-chat-8", text: "You make me smile!\n你讓我好開心！" }, move: "twirl" },
+  { line: { id: "princess-chat-9", text: "Thank you for being my friend!\n謝謝你當我的朋友！" }, move: "hug", join: "hug" },
 ];
+
+/** 每位公主自己的故事裡會說的話；語音檔名是 princess-talk-公主-序號，新的加在最後面 */
+export const PRINCESS_TALK: Readonly<Record<string, readonly Line[]>> = {
+  "snow-white": [
+    { id: "princess-talk-snow-white-1", text: "The seven dwarfs say hello!\n七個小矮人跟你問好！" },
+    { id: "princess-talk-snow-white-2", text: "Let's share a big red apple!\n我們一起分一顆紅蘋果吧！" },
+    { id: "princess-talk-snow-white-3", text: "Mirror, mirror, everyone is special!\n魔鏡魔鏡，每個人都很特別！" },
+    { id: "princess-talk-snow-white-4", text: "The forest animals are my friends!\n森林裡的動物都是我的朋友！" },
+  ],
+  "cinderella": [
+    { id: "princess-talk-cinderella-1", text: "Let's go to the ball!\n我們一起去舞會吧！" },
+    { id: "princess-talk-cinderella-2", text: "My glass slipper is so sparkly!\n我的玻璃鞋好閃亮！" },
+    { id: "princess-talk-cinderella-3", text: "A pumpkin turned into a coach!\n南瓜變成了馬車！" },
+    { id: "princess-talk-cinderella-4", text: "We must be home by midnight!\n我們要在半夜十二點前回家喔！" },
+  ],
+  "rapunzel": [
+    { id: "princess-talk-rapunzel-1", text: "My hair is so, so long!\n我的頭髮好長好長！" },
+    { id: "princess-talk-rapunzel-2", text: "I can see so far from my tower!\n從高塔上可以看好遠！" },
+    { id: "princess-talk-rapunzel-3", text: "Will you help me brush my hair?\n可以幫我梳頭髮嗎？" },
+    { id: "princess-talk-rapunzel-4", text: "Let's sing a song by the window!\n我們在窗邊一起唱歌吧！" },
+  ],
+  "sleeping-beauty": [
+    { id: "princess-talk-sleeping-beauty-1", text: "I had a very long sleep!\n我睡了好久好久！" },
+    { id: "princess-talk-sleeping-beauty-2", text: "Good morning! Did you sleep well?\n早安！你睡得好嗎？" },
+    { id: "princess-talk-sleeping-beauty-3", text: "Look! The roses are blooming!\n你看！玫瑰花開了！" },
+    { id: "princess-talk-sleeping-beauty-4", text: "The kind fairies gave me lovely gifts!\n好心的仙子送我好多禮物！" },
+  ],
+  "mermaid": [
+    { id: "princess-talk-mermaid-1", text: "I can swim with the fish!\n我可以跟魚一起游泳！" },
+    { id: "princess-talk-mermaid-2", text: "Listen to the sea in this shell!\n聽聽貝殼裡的海浪聲！" },
+    { id: "princess-talk-mermaid-3", text: "Now I can walk and dance!\n現在我可以走路跳舞了！" },
+    { id: "princess-talk-mermaid-4", text: "The waves are singing a song!\n海浪在唱歌呢！" },
+  ],
+  "thumbelina": [
+    { id: "princess-talk-thumbelina-1", text: "I am as tiny as your thumb!\n我跟你的大拇指一樣小！" },
+    { id: "princess-talk-thumbelina-2", text: "I sleep in a walnut shell!\n我睡在核桃殼裡！" },
+    { id: "princess-talk-thumbelina-3", text: "A swallow helped me fly!\n小燕子帶我飛！" },
+    { id: "princess-talk-thumbelina-4", text: "Flowers are my home!\n花朵是我的家！" },
+  ],
+  "kaguya": [
+    { id: "princess-talk-kaguya-1", text: "I was found in a shining bamboo!\n我是在發光的竹子裡被找到的！" },
+    { id: "princess-talk-kaguya-2", text: "The moon is my home!\n月亮是我的家！" },
+    { id: "princess-talk-kaguya-3", text: "Let's look at the moon tonight!\n今晚一起看月亮吧！" },
+    { id: "princess-talk-kaguya-4", text: "The moon rabbit says hello!\n月亮上的兔子跟你問好！" },
+  ],
+  "star": [
+    { id: "princess-talk-star-1", text: "I came down from the stars!\n我從星星上下來的！" },
+    { id: "princess-talk-star-2", text: "Make a wish on a star!\n對星星許個願吧！" },
+    { id: "princess-talk-star-3", text: "You shine like a star!\n你像星星一樣閃亮！" },
+    { id: "princess-talk-star-4", text: "Let's count the stars tonight!\n今晚一起數星星吧！" },
+  ],
+};

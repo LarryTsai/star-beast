@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
   companionOf,
-  dressLine,
+  dressUpLine,
   helloLine,
   PRINCESSES,
   princessProgress,
@@ -129,7 +129,7 @@ export function ClosetScreen({ game, onExit, onQuest }: { game: Game; onExit(): 
                     accessibilityLabel={`${dress.name}洋裝`}
                     accessibilityState={{ selected: dress.id === record.dressId }}
                     disabled={game.busy}
-                    onPress={() => void wear(record.princessId, dress.id, dressLine(dress), "twirl")}
+                    onPress={() => void wear(record.princessId, dress.id, dressUpLine(dress), "twirl")}
                     style={[styles.card, { width: card }, dress.id === record.dressId && styles.selected]}
                   >
                     <PrincessFigure width={card - 8} princessId={record.princessId} dressId={dress.id} />

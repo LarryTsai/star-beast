@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { DRESSES, dressLine, PRINCESS_CHAT, type PrincessMove } from "@game/features/princesses/princesses";
+import { DRESSES, dressLine, PRINCESS_CHAT, PRINCESS_TALK, type PrincessMove } from "@game/features/princesses/princesses";
 import type { PrincessRecord } from "@game/shared/types/game";
 import { useStroll, type Area } from "../creature/useStroll";
 import { MOVE_MS } from "./PrincessFigure";
@@ -31,11 +31,13 @@ export function usePrincess(record: PrincessRecord | undefined, area: Area) {
     move,
     run,
     walk,
-    /** 輪流說不同的話，其中一句是關於身上的洋裝 */
+    /** 輪流說不同的話：一起玩的話、自己童話裡的事，和身上的洋裝 */
     talk() {
       setTurn((n) => n + 1);
       const dress = DRESSES.find((d) => d.id === record?.dressId);
       const choices: (typeof PRINCESS_CHAT)[number][] = [...PRINCESS_CHAT];
+      // 也說說自己童話裡的事
+      for (const line of PRINCESS_TALK[record?.princessId ?? ""] ?? []) choices.push({ line, move: "wave" });
       if (dress) choices.push({ line: dressLine(dress), move: "twirl" });
       const choice = choices[turn % choices.length]!;
       setActing((now) => ({ move: choice.move, run: now.run + 1 }));

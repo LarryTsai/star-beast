@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import english from "../../../docs/voice-en/lines-en.json";
 import type { PrincessRecord } from "../../shared/types/game";
 import {
-  companionOf, DRESSES, dressLine, helloLine, PRINCESS_CHAT, PRINCESSES, princessProgress,
+  companionOf, DRESS_UP, PRINCESS_TALK, DRESSES, dressLine, dressUpLine, helloLine, PRINCESS_CHAT, PRINCESSES, princessProgress,
 } from "./princesses";
-import { dressesOf, QUEST_DRESS, QUEST_RIBBON, QUEST_STEPS, questOf, questQuestions, QUESTS, questStatus, sewing } from "./quests";
+import { dressesOf, QUEST_DRESS, QUEST_RIBBONS, QUEST_STEPS, questOf, questQuestions, QUESTS, questStatus, sewing } from "./quests";
 
 const today = new Date(2026, 11, 16, 9);
 const yesterday = new Date(2026, 11, 15, 9);
@@ -38,11 +38,32 @@ describe("公主", () => {
   });
 
   it("每位公主都有任務，題目不重複", () => {
-    for (const { id } of PRINCESSES) {
-      const questions = questQuestions(questOf(id)!, () => true);
+    for (const quest of QUESTS) {
+      const questions = questQuestions(quest, () => true);
       expect(new Set(questions.map((q) => q.target.picture)).size).toBe(QUEST_STEPS);
       expect(questions.every((q) => q.choices.length === 3)).toBe(true);
     }
+  });
+
+  it("每位公主有好幾個任務，每天換一個，三天輪一圈", () => {
+    for (const { id } of PRINCESSES) {
+      const days = [16, 17, 18, 19].map((day) => questOf(id, new Date(2026, 11, day, 9))!);
+      expect(new Set(days.slice(0, 3).map((q) => q.ask.id)).size).toBe(3);
+      expect(days[3]).toBe(days[0]);
+      expect(questOf(id, new Date(2026, 11, 16, 23, 59))).toBe(days[0]);
+    }
+    expect(new Set(QUESTS.map((q) => q.ask.id)).size).toBe(QUESTS.length);
+  });
+
+  it("每位公主都有自己童話裡的話", () => {
+    for (const { id } of PRINCESSES) expect(PRINCESS_TALK[id]?.length, id).toBeGreaterThanOrEqual(3);
+  });
+
+  it("換洋裝時一半說洋裝名字，一半說別的話", () => {
+    const dress = DRESSES[0]!;
+    expect(dressUpLine(dress, 0.2)).toEqual(dressLine(dress));
+    expect(dressUpLine(dress, 0.5)).toBe(DRESS_UP[0]);
+    expect(dressUpLine(dress, 0.9999)).toBe(DRESS_UP.at(-1));
   });
 
   it("今天先收集三顆星星才有任務，一天一次，隔天再來", () => {
@@ -64,7 +85,7 @@ describe("公主", () => {
   });
 
   it("畫面上的英文和錄音稿一樣", () => {
-    const lines = [...PRINCESSES.map(helloLine), ...DRESSES.map(dressLine), ...PRINCESS_CHAT.map((c) => c.line), ...QUESTS.map((q) => q.ask), QUEST_DRESS, QUEST_RIBBON];
+    const lines = [...PRINCESSES.map(helloLine), ...DRESSES.map(dressLine), ...PRINCESS_CHAT.map((c) => c.line), ...Object.values(PRINCESS_TALK).flat(), ...QUESTS.map((q) => q.ask), ...DRESS_UP, QUEST_DRESS, ...QUEST_RIBBONS];
     const script = english as Record<string, string>;
     for (const { id, text } of lines) expect(script[id]).toBe(text.split("\n")[0]);
   });

@@ -32,8 +32,8 @@ export function WordPicture({ thing, size }: { thing: Thing; size: number }) {
     );
   }
   if (thing.count) {
-    // 一到四個排兩欄，更多排三或四欄，孩子可以一個一個數
-    const columns = thing.count === 1 ? 1 : thing.count <= 4 ? 2 : thing.count <= 9 ? 3 : 4;
+    // 一到四個排兩欄，更多排三或四欄，十個以上一排五個，孩子可以五個五個數
+    const columns = thing.count === 1 ? 1 : thing.count <= 4 ? 2 : thing.count <= 9 ? 3 : thing.count <= 10 ? 4 : 5;
     const each = size / Math.max(columns, 2);
     return (
       <View style={[styles.many, { width: each * columns }]}>
