@@ -24,6 +24,8 @@ export interface GuestArt {
 interface SeasonArt {
   /** 節日版首頁背景，構圖和 home.webp 相同 */
   home?: ImageSourcePropType;
+  /** 節日版「我的家」臥室，構圖和 room-bedroom.webp 相同 */
+  bedroom?: ImageSourcePropType;
   outfit?: Outfit;
   /** 節日期間偶爾來串門子的客人 */
   guest?: GuestArt;
@@ -33,6 +35,7 @@ interface SeasonArt {
 const SEASON_ART: Partial<Record<SeasonId, SeasonArt>> = {
   christmas: {
     home: require("../../../public/backgrounds/home-christmas.webp"),
+    bedroom: require("../../../public/backgrounds/room-bedroom-christmas.webp"),
     outfit: {
       rig: christmasRig,
       hat: require("../../../public/seasons/christmas/hat.webp"),
@@ -74,7 +77,7 @@ export const HAS_SEASON_ART = Object.keys(SEASON_ART).length > 0;
 /** 這個節日畫好了哪些東西；家長區用來說明節日期間會看到什麼 */
 export function seasonArtOf(id: SeasonId) {
   const art = SEASON_ART[id];
-  return { home: !!art?.home, outfit: !!art?.outfit, guest: !!art?.guest };
+  return { home: !!art?.home, bedroom: !!art?.bedroom, outfit: !!art?.outfit, guest: !!art?.guest };
 }
 
 export function seasonArtOn(date: Date): SeasonArt | undefined {

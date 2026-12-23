@@ -1,6 +1,7 @@
 import { memo, useState } from "react";
 import { StyleSheet, View, type ImageSourcePropType } from "react-native";
 import type { RoomTheme } from "@game/shared/types/game";
+import { useSeason } from "../season/seasonArt";
 import { CoverScene } from "../ui/Scenery";
 
 export type Scenery = RoomTheme | "forest" | "sea";
@@ -28,6 +29,9 @@ const FLOOR: Record<Scenery, string> = {
 
 export const RoomBackdrop = memo(function RoomBackdrop({ scenery }: { scenery: Scenery }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
+  // 節日期間臥室換成節日版；其他場景維持原樣
+  const holiday = useSeason()?.bedroom;
+  const photo = scenery === "bedroom" && holiday ? holiday : PHOTOS[scenery];
   return (
     <View
       style={[StyleSheet.absoluteFill, { backgroundColor: FLOOR[scenery] }]}
@@ -35,7 +39,7 @@ export const RoomBackdrop = memo(function RoomBackdrop({ scenery }: { scenery: S
       onLayout={({ nativeEvent: { layout } }) => setSize({ width: layout.width, height: layout.height })}
     >
       <CoverScene
-        source={PHOTOS[scenery]}
+        source={photo}
         ratio={1}
         width={size.width}
         height={size.height}

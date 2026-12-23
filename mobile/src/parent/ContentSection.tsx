@@ -21,6 +21,7 @@ function whatHappens({ festival, dressUp }: FestivalDates, snapshot: GameSnapsho
   if (!dressUp) return [...things, "首頁播節日音樂"];
   const art = seasonArtOf(dressUp);
   if (art.home || art.outfit) things.push(seasonsEnabled ? "小星獸換上節日裝扮，首頁換成節日背景，播節日音樂" : "節日裝扮和背景（家長設定已關閉）");
+  if (art.bedroom && seasonsEnabled) things.push("「我的家」的房間掛上節日裝飾");
   if (art.guest)
     things.push(
       socialEventsEnabled
