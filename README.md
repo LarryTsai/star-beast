@@ -33,16 +33,14 @@
 
 | 位置 | 內容 |
 |---|---|
-| [mobile/](mobile/) | Android App（Expo、React Native），目前主要的版本 |
-| [src/](src/) | 遊戲規則、存檔和同步，App 和網頁版共用；也包含較早的網頁版畫面 |
+| [mobile/](mobile/) | Android App（Expo、React Native） |
+| [src/](src/) | 遊戲規則、存檔和同步，和畫面分開，方便測試 |
 | [public/](public/) | 角色、背景、玩具和節日圖片 |
 | [docs/](docs/) | 產品提案、角色原圖和設定說明 |
 
-網頁版沒有 App 較新的功能，例如咒語、猜猜看分類和節日裝扮。
-
 ## 在電腦上執行
 
-需要 Node.js。先安裝兩邊的套件，`mobile` 用到上層的規則和圖片，所以要下載整個專案：
+需要 Node.js。先安裝兩邊的套件：上層是規則的測試，`mobile` 是 App，它用到上層的規則和圖片，所以要下載整個專案：
 
 ```powershell
 npm install

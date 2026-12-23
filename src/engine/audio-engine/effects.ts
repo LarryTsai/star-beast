@@ -58,7 +58,6 @@ export interface AudioEngine {
   hush(): void;
   /**
    * 換成這個畫面的背景音樂，回傳換回原本音樂的函式，可以直接當 useEffect 的清除函式。
-   * 網頁版沒有背景音樂。
    */
   music(scene: MusicScene): () => void;
 }

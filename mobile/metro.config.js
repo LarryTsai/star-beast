@@ -4,13 +4,13 @@ const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
 const gameRules = path.resolve(__dirname, "../src");
-// 角色、背景、介面圖與玩具都由美術產生在上層 public，和網頁版共用同一份
+// 角色、背景、介面圖與玩具都由美術產生在上層 public
 const artwork = ["creatures", "backgrounds", "ui", "toys", "seasons", "princesses"]
   .map((folder) => path.resolve(__dirname, "../public", folder))
   // 節日圖還沒做好時沒有這個資料夾，監看不存在的資料夾會啟動失敗
   .filter((folder) => fs.existsSync(folder));
 
-// 遊戲規則與圖片放在上層，和網頁版共用同一份
+// 遊戲規則與圖片放在上層
 config.watchFolders = [gameRules, ...artwork];
 
 // 合併後的單字語音

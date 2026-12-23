@@ -81,14 +81,8 @@
 
 ## 開發時測試
 
-不需要真的 Firebase 專案。需要 Java 21 以上，開兩個終端機：
+合併和同步的規則有自動測試（`src/cloud/*.test.ts`），不需要真的 Firebase 專案，在專案根目錄執行：
 
 ```powershell
-npx firebase-tools emulators:start --project demo-star-beast --only auth,firestore
+npm test
 ```
-
-```powershell
-npm run dev:cloud
-```
-
-`http://localhost:5173` 和 `http://127.0.0.1:5173` 的資料各自獨立，可以當成兩台裝置。

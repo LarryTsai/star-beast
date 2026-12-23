@@ -1,7 +1,7 @@
 # 星獸樂園 Android App
 
-React Native（Expo）版本。遊戲規則、存檔格式、同步和角色圖都和上層的網頁版共用：
-規則在 `../src`，角色圖在 `../public/creatures`。這個資料夾只放手機專屬的畫面、動畫、存檔、音效和登入。
+React Native（Expo）版本。遊戲規則、存檔格式和同步放在上層的 `../src`，
+角色圖在 `../public/creatures`。這個資料夾只放手機專屬的畫面、動畫、存檔、音效和登入。
 
 ## 先在電腦上看看
 
@@ -85,4 +85,4 @@ npm run release -- --message "加上聖誕節"
 npm run typecheck
 ```
 
-網頁版的測試（`npm test`，在上層資料夾）也涵蓋了手機用的 SQLite 存檔。
+規則的測試（`npm test`，在上層資料夾）也涵蓋了手機用的 SQLite 存檔。

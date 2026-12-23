@@ -6,7 +6,7 @@ import type { GameDb } from "../gameDb";
 import { openNodeSqlite } from "../nodeSqlite.testing";
 import { createGameRepository, type GameRepository } from "./gameRepository";
 
-/** 網頁與 App 的存檔方式不同，但行為必須完全一樣 */
+/** 瀏覽器預覽和 App 的存檔方式不同，但行為必須完全一樣 */
 describe.each([
   ["IndexedDB", openStarBeastDb],
   ["SQLite", openNodeSqlite],
