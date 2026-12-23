@@ -71,6 +71,12 @@ const SEASON_ART: Partial<Record<SeasonId, SeasonArt>> = {
 /** 還沒有任何節日圖時，家長設定不顯示節日開關 */
 export const HAS_SEASON_ART = Object.keys(SEASON_ART).length > 0;
 
+/** 這個節日畫好了哪些東西；家長區用來說明節日期間會看到什麼 */
+export function seasonArtOf(id: SeasonId) {
+  const art = SEASON_ART[id];
+  return { home: !!art?.home, outfit: !!art?.outfit, guest: !!art?.guest };
+}
+
 export function seasonArtOn(date: Date): SeasonArt | undefined {
   const season = seasonOn(date);
   return season && SEASON_ART[season];

@@ -41,9 +41,15 @@ const LUNAR_DATES: Record<number, [string, string, string, string]> = {
   2031: ["01-23", "02-06", "06-24", "10-01"],
 };
 
-/** 節日前幾天就開始教；排在前面的優先，元宵會接在春節後面 */
-export function festivalOn(today: Date): Festival | undefined {
-  const year = today.getFullYear();
+export interface FestivalPeriod {
+  festival: Festival;
+  /** 當地日期的午夜，頭尾都算 */
+  from: Date;
+  to: Date;
+}
+
+/** 這一年每個節日教單字的期間；查不到農曆日期的年份略過農曆節日。排在前面的優先 */
+export function festivalPeriods(year: number): FestivalPeriod[] {
   const [newYear, lantern, dragonBoat, moon] = LUNAR_DATES[year] ?? [];
   const periods: [Festival, string | undefined, number, number][] = [
     ["lantern", lantern, 3, 0],
@@ -54,14 +60,17 @@ export function festivalOn(today: Date): Festival | undefined {
     ["halloween", "10-31", 10, 0],
     ["christmas", "12-25", 20, 0],
   ];
-  const dayOf = (y: number, month: number, day: number) => Date.UTC(y, month - 1, day) / 86_400_000;
-  const now = dayOf(year, today.getMonth() + 1, today.getDate());
-  return periods.find(([, date, before, after]) => {
-    if (!date) return false;
+  return periods.flatMap(([festival, date, before, after]) => {
+    if (!date) return [];
     const [month, day] = date.split("-").map(Number) as [number, number];
-    const away = now - dayOf(year, month, day);
-    return away >= -before && away <= after;
-  })?.[0];
+    return [{ festival, from: new Date(year, month - 1, day - before), to: new Date(year, month - 1, day + after) }];
+  });
+}
+
+/** 節日前幾天就開始教；排在前面的優先，元宵會接在春節後面 */
+export function festivalOn(today: Date): Festival | undefined {
+  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return festivalPeriods(today.getFullYear()).find(({ from, to }) => from <= day && day <= to)?.festival;
 }
 
 /** 今天星期幾、幾月、什麼季節 */

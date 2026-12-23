@@ -23,6 +23,7 @@ import { COLORS } from "../ui/theme";
 import { Button, Dialog, DialogActions, Field, Page, ProgressBar, T, TabBody, Tabs, useAudio } from "../ui/ui";
 import { AccountSection } from "./AccountSection";
 import { NameField, Row, Section, Stepper, Toggle } from "./controls";
+import { ContentSection } from "./ContentSection";
 import { CrashSection } from "./CrashSection";
 import { DataSection } from "./DataSection";
 import { timeOf } from "./timeOf";
@@ -41,6 +42,7 @@ const TABS = [
   ["gifts", "禮物"],
   ["sound", "聲音"],
   ["creature", "精靈"],
+  ["content", "內容"],
   ["history", "紀錄"],
   ["account", "帳號"],
   ["data", "資料"],
@@ -74,6 +76,7 @@ export function ParentScreen({ game, cloud, cloudState, onExit, onTheater }: Pro
         </Section>
       </>
     ),
+    content: () => <ContentSection snapshot={game.snapshot} />,
     history: () => <History game={game} />,
     account: () => <AccountSection cloud={cloud} state={cloudState} local={game.snapshot} />,
     data: () => (
