@@ -123,7 +123,8 @@ export function HomeScreen({ game, creature, dayPart, onOpen, onGo, onStickerBoo
       power={powerOf(collected)}
       petName={settings.petName}
       onRename={() => onOpen({ kind: "name" })}
-      princesses={companionsOf(snapshot.princesses, HOME_PRINCESSES)}
+      // 手機的舞台只站得下小星獸和一位公主；其他公主在「我的家」
+      princesses={companionsOf(snapshot.princesses, tablet ? HOME_PRINCESSES : 1)}
       backdrop={<ToyLayer items={newestToys(snapshot.room).map(onGrass)} />}
     >
       <Button kind="primary" onPress={() => onGo("room")} style={styles.homeGate}>

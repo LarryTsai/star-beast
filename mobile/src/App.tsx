@@ -36,6 +36,7 @@ import { EggHatching } from "./pets/EggHatching";
 import { SurpriseOpening } from "./surprise/SurpriseOpening";
 import { dayOf } from "@game/features/princesses/quests";
 import { memoryOf } from "@game/features/memory/memory";
+import { princessProgress } from "@game/features/princesses/princesses";
 import { lastSurpriseDay, rememberSurpriseDay } from "./platform/surpriseDay";
 import { RoomScreen } from "./room/RoomScreen";
 import { festivalMusicOn, seasonOn } from "@game/features/season/seasons";
@@ -183,11 +184,13 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
   // 每天第一次在首頁時送上小驚喜；睡前和晚上不打擾，等打招呼說完再出現
   // 先說一件昨天的事，說完再打開小驚喜
   const today = dayOf(new Date());
+  const knocking = princessProgress(starsCollected(snapshot.transactions), snapshot.princesses, new Date()).knocking !== undefined;
   const surpriseChecked = useRef<string>(undefined);
   const latest = useRef({ snapshot, talk: creature.talk });
   latest.current = { snapshot, talk: creature.talk };
   useEffect(() => {
-    if (view !== "home" || overlay || dayPart === "night" || dayPart === "bedtime") return;
+    // 公主在敲門時先讓她進來，小驚喜等門開完再送
+    if (view !== "home" || overlay || knocking || dayPart === "night" || dayPart === "bedtime") return;
     if (surpriseChecked.current === today) return;
     let left = false;
     const timer = setTimeout(async () => {
@@ -204,7 +207,7 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
       left = true;
       clearTimeout(timer);
     };
-  }, [view, overlay, dayPart, today]);
+  }, [view, overlay, knocking, dayPart, today]);
   // 孩子剛好去了別的畫面，回到首頁再送
   const [surpriseDue, setSurpriseDue] = useState(false);
   useEffect(() => {

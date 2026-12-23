@@ -18,10 +18,14 @@ import { VisitScene } from "./VisitScene";
 
 const HOLD_MS = 600;
 const SAID_MS = 3500;
+/** 舞台兩邊下角按鈕的寬度：左邊是禮物和星星蛋，右邊是咒語和叫客人 */
+const CORNER = { phone: 88, tablet: 110, short: 64 };
 /** 精靈真正擋住後面的範圍；觸控區比身體大，邊緣要留給站在後面的公主 */
 const CORE = { left: 66, right: 174 };
 /** 站得越前面，畫在越上層 */
 const depthOf = (y: number) => Math.round(1000 + y);
+/** 比任何走動的深度都前面 */
+const IN_FRONT = 1000;
 
 type Props = Pick<CreatureControl, "behavior" | "speech" | "visit" | "touch" | "stroll" | "join"> & {
   attribute?: CreatureAttribute;
@@ -86,13 +90,20 @@ export function Stage({
   const alone = fit(tablet ? 400 : 240, ratio);
   const together = fit(tablet ? 640 : 380, ratio * 2);
 
-  // 身體只佔畫布中間一半多，耳朵和尾巴可以稍微出界，手機上才有空間走來走去
-  const area = { reach: Math.max(0, (size.width - alone * 0.62) / 2), rise: Math.max(0, room.height * 0.13) };
+  // 身體只佔畫布中間一半多，耳朵和尾巴可以稍微出界；兩邊下角留給禮物、星星蛋和咒語，不走過去擋住
+  const corner = shortLandscape ? CORNER.short : tablet ? CORNER.tablet : CORNER.phone;
+  const inside = (body: number) => Math.max(0, Math.min((size.width - body) / 2, size.width / 2 - corner - body * 0.15));
+  const area = { reach: inside(alone * 0.62), rise: Math.max(0, room.height * 0.13) };
   const walk = useStroll(behavior, area);
 
   // 公主比精靈小一點；有朋友來玩時先讓出舞台
   const herWidth = alone * 0.78;
-  const herArea = { ...area, reach: Math.max(0, (size.width - herWidth * 0.5) / 2) };
+  // 手機舞台窄，公主站在小星獸後面會被翅膀整個遮住，所以站前面，只在右邊走；
+  // 左下角有禮物和星星蛋兩層，右下角只有咒語，可以稍微靠近
+  const herInFront = !tablet;
+  const herArea = herInFront
+    ? { ...area, reach: Math.max(0, size.width / 2 - corner * 0.5 - herWidth * 0.08), lane: { side: 1, aside: 0.6 } as const }
+    : { ...area, reach: inside(herWidth * 0.5) };
   // hook 的數量要固定，所以兩位分開呼叫
   const first = visit ? undefined : princesses[0];
   const second = visit ? undefined : princesses[1];
@@ -115,7 +126,7 @@ export function Stage({
   function touchedPrincess(x: number, y: number, creatureTouched: boolean) {
     const touched = ladies.filter(({ her }) => {
       const spot = her.walk.now();
-      if (creatureTouched && spot.y < walk.now().y) return false;
+      if (creatureTouched && !herInFront && spot.y < walk.now().y) return false;
       const width = herWidth * spot.scale;
       const height = width / ratio;
       const bottom = size.height - 10 + spot.y;
@@ -195,7 +206,7 @@ export function Stage({
             ladies.map(({ record, her }) => (
               <Animated.View
                 key={record.princessId}
-                style={[styles.princess, { width: herWidth, marginLeft: -herWidth / 2, zIndex: depthOf(her.walk.y) }, her.walk.style]}
+                style={[styles.princess, { width: herWidth, marginLeft: -herWidth / 2, zIndex: depthOf(her.walk.y) + (herInFront ? IN_FRONT : 0) }, her.walk.style]}
               >
                 <PrincessFigure
                   width={herWidth}
