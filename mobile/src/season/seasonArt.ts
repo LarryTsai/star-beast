@@ -5,6 +5,8 @@ import christmasRig from "../../../public/seasons/christmas/rig.json";
 import christmasGuestRig from "../../../public/seasons/christmas/guest/rig.json";
 import halloweenRig from "../../../public/seasons/halloween/rig.json";
 import halloweenGuestRig from "../../../public/seasons/halloween/guest/rig.json";
+import lunarRig from "../../../public/seasons/lunarNewYear/rig.json";
+import lunarGuestRig from "../../../public/seasons/lunarNewYear/guest/rig.json";
 import type { Rig } from "../creature/creatureArt";
 
 /** 節日配件，座標和角色的 rig.json 相同，三隻星獸共用 */
@@ -66,6 +68,23 @@ const SEASON_ART: Partial<Record<SeasonId, SeasonArt>> = {
         armR: require("../../../public/seasons/halloween/guest/armR.webp"),
         body: require("../../../public/seasons/halloween/guest/body.webp"),
         head: require("../../../public/seasons/halloween/guest/head.webp"),
+      },
+    },
+  },
+  lunarNewYear: {
+    outfit: {
+      rig: lunarRig,
+      hat: require("../../../public/seasons/lunarNewYear/hat.webp"),
+      neck: require("../../../public/seasons/lunarNewYear/neck.webp"),
+    },
+    guest: {
+      rig: lunarGuestRig,
+      images: {
+        armL: require("../../../public/seasons/lunarNewYear/guest/armL.webp"),
+        armR: require("../../../public/seasons/lunarNewYear/guest/armR.webp"),
+        body: require("../../../public/seasons/lunarNewYear/guest/body.webp"),
+        head: require("../../../public/seasons/lunarNewYear/guest/head.webp"),
+        faceBlink: require("../../../public/seasons/lunarNewYear/guest/faceBlink.webp"),
       },
     },
   },

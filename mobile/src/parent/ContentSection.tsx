@@ -20,7 +20,12 @@ function whatHappens({ festival, dressUp }: FestivalDates, snapshot: GameSnapsho
   const things = ["猜猜看和學英文多了節日單字"];
   if (!dressUp) return [...things, "首頁播節日音樂"];
   const art = seasonArtOf(dressUp);
-  if (art.home || art.outfit) things.push(seasonsEnabled ? "小星獸換上節日裝扮，首頁換成節日背景，播節日音樂" : "節日裝扮和背景（家長設定已關閉）");
+  if (art.home || art.outfit)
+    things.push(
+      seasonsEnabled
+        ? `小星獸換上節日裝扮${art.home ? "，首頁換成節日背景" : ""}，播節日音樂`
+        : "節日裝扮和背景（家長設定已關閉）",
+    );
   if (art.bedroom && seasonsEnabled) things.push("「我的家」的房間掛上節日裝飾");
   if (art.guest)
     things.push(
@@ -29,7 +34,7 @@ function whatHappens({ festival, dressUp }: FestivalDates, snapshot: GameSnapsho
         : `${GUESTS[dressUp]}（「其他精靈會來串門子」已關閉，不會出現）`,
     );
   if (festival === "christmas" && seasonsEnabled) things.push("首頁會下雪");
-  if (festival === "lunarNewYear" && seasonsEnabled && art.home) things.push("首頁飄著梅花花瓣");
+  if (festival === "lunarNewYear" && seasonsEnabled && art.guest) things.push("首頁飄著梅花花瓣");
   return things;
 }
 

@@ -3,21 +3,36 @@
 輸出到 public/seasons/<節日>/，座標都和角色相同（畫布 1199x1312，腳底 y=1265，中線 x=547）：
 - hat.webp、neck.webp、rig.json：小星獸、雷光獸、星光獸共用
 - guest/：客串角色，由後到前是 armL、armR、body、head、faceBlink，加 rig.json
-座標註解裡的「原圖」是 1024x1024。
+座標註解裡的「原圖」是 1024x1024。圖的代號含「/」時，是 docs/ 底下的檔名（不含 .jpeg）。
+
+只做某個節日：python docs/creature-preview/make_seasons.py lunarNewYear
 """
+import sys
 import json
 
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
-from make_toys import cut_out, pixels
+from make_toys import cut_out
+from make_toys import pixels as gemini_pixels
 from slice_3d import CANVAS, ROOT, background, biggest, canvas_point, polygon, to_canvas, write_atomic
 
 OUT = ROOT / "public/seasons"
 SCALE = 1.38
 SHIFT = (547 - 512 * SCALE, 1265 - 943 * SCALE)
 mirror = lambda pts: [(1024 - x, y) for x, y in pts]
+
+
+def pixels(code, drop=0):
+    """drop：整張圖往下移幾格，讓腳底對到 y=943"""
+    if "/" not in code:
+        img = gemini_pixels(code)
+    else:
+        img = np.asarray(Image.open(ROOT / "docs" / f"{code}.jpeg").convert("RGB")).astype(float)
+    if drop:
+        img = np.concatenate([np.full((drop, img.shape[1], 3), 255.0), img[:-drop]])
+    return img
 
 SEASONS = {
     "christmas": {
@@ -50,6 +65,25 @@ SEASONS = {
             "cloth": lambda r, g, b: b - g > 25,
             "cloth_from": 500,
             "head_pivot": (512, 545),
+        },
+    },
+    "lunarNewYear": {
+        "hat": ("lunar-new-year/hat", 400, 1, 547, 390, (547, 720)),
+        "neck": ("lunar-new-year/scarf", 300, 0.72, 547, 922, (547, 1265)),
+        "guest": {
+            "base": "lunar-new-year/lion",
+            "blink": "lunar-new-year/lion-blink",
+            # 原圖腳底在 y=905，往下移到 943
+            "drop": 38,
+            "eyes": (340, 350, 690, 470),
+            "arm": [(330, 553), (360, 563), (375, 583), (380, 613), (370, 648), (340, 663), (250, 638), (185, 618),
+                    (185, 498), (260, 498), (300, 538)],
+            "arm_pivot": (360, 598),
+            "head": [(260, 160), (770, 160), (770, 478), (725, 548), (645, 593), (512, 608), (380, 593), (300, 548),
+                     (260, 478)],
+            "cloth": lambda r, g, b: r - g > 75,
+            "cloth_from": 580,
+            "head_pivot": (512, 598),
         },
     },
 }
@@ -88,7 +122,7 @@ def outfit(season, cfg):
 def guest(season, cfg):
     folder = OUT / season / "guest"
     folder.mkdir(parents=True, exist_ok=True)
-    img = pixels(cfg["base"])
+    img = pixels(cfg["base"], cfg.get("drop", 0))
     H, W, _ = img.shape
     yy, xx = np.mgrid[:H, :W]
     bg, dist = background(img)
@@ -133,7 +167,7 @@ def guest(season, cfg):
             a = np.where(hidden, 1.0, a)
         save_layer(folder, rig, name, place(rgb, a), point(pivots[name]))
     if "blink" in cfg:
-        other = pixels(cfg["blink"])
+        other = pixels(cfg["blink"], cfg.get("drop", 0))
         x0, y0, x1, y1 = cfg["eyes"]
         zone = np.zeros((H, W), bool)
         zone[y0:y1, x0:x1] = True
@@ -146,5 +180,7 @@ def guest(season, cfg):
 
 if __name__ == "__main__":
     for season, cfg in SEASONS.items():
+        if len(sys.argv) > 1 and season not in sys.argv[1:]:
+            continue
         outfit(season, cfg)
         guest(season, cfg["guest"])
