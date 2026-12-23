@@ -15,8 +15,13 @@ export const ARMS: { L: Piece; R: Piece } = {
 
 export const HEADS: Record<string, Piece> = {
   cinderella: { source: require("../../../public/princesses/cinderella.webp"), box: [75.51, 2.71, 88.97, 102.41] },
-  rapunzel: { source: require("../../../public/princesses/rapunzel.webp"), box: [70.65, 5.26, 98.24, 167.98] },
+  kaguya: { source: require("../../../public/princesses/kaguya.webp"), box: [66.25, 5.03, 108.2, 134.85] },
+  mermaid: { source: require("../../../public/princesses/mermaid.webp"), box: [50.26, 2.71, 115.85, 136.7] },
+  rapunzel: { source: require("../../../public/princesses/rapunzel.webp"), box: [70.65, 5.26, 98.24, 168.21] },
+  "sleeping-beauty": { source: require("../../../public/princesses/sleeping-beauty.webp"), box: [65.32, 10.36, 109.36, 98.01] },
   "snow-white": { source: require("../../../public/princesses/snow-white.webp"), box: [66.94, 5.03, 106.35, 102.18] },
+  star: { source: require("../../../public/princesses/star.webp"), box: [62.54, 3.64, 115.39, 104.03] },
+  thumbelina: { source: require("../../../public/princesses/thumbelina.webp"), box: [62.54, 1.09, 114.69, 106.35] },
 };
 
 export const BODIES: Record<string, Piece> = {

@@ -102,7 +102,7 @@ def figure(image, name=""):
     mask = np.isin(labels, 1 + np.where(np.array(sizes) > 1500)[0])
     whole = nd.binary_fill_holes(nd.binary_closing(mask, iterations=2))
     # 頭飾中間的空隙看得到背景，不能補起來
-    gaps = nd.binary_opening(whole & ~mask & (YY < 200) & (np.abs(light - 220) < 9), iterations=2)
+    gaps = nd.binary_opening(whole & ~mask & ((YY < 200) | ((YY < 330) & (np.abs(XX - 512) > 150))) & (np.abs(light - 220) < 9), iterations=2)
     return whole & ~gaps
 
 
@@ -218,7 +218,8 @@ def cut_head(image, body_image):
     above = YY < CHIN
     # 和底圖不同、又不是藍色洋裝的地方，就是垂下來的頭髮
     smooth = nd.gaussian_filter(image, (1, 1, 0))
-    blue = smooth[..., 1] > smooth[..., 0] + 6
+    # 洋裝是淺藍色；小美人魚的綠色頭髮綠比藍多，洋裝連陰影都是藍比綠多
+    blue = (smooth[..., 1] > smooth[..., 0] + 6) & (smooth[..., 2] > smooth[..., 1] - 2)
     hair = (np.abs(smooth - nd.gaussian_filter(body_image, (1, 1, 0))).sum(2) > 24) & ~blue & everything
     hair = nd.binary_fill_holes(nd.binary_opening(hair, iterations=2))
     hair = nd.binary_closing(hair & ~above & (YY < 830), iterations=3)
