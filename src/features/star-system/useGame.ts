@@ -3,6 +3,7 @@ import type { GameSettings } from "../../shared/types/game";
 import type { GameRepository, GameSnapshot } from "../../storage/repositories/gameRepository";
 import type { GameData } from "../../storage/backup";
 import { powerOf } from "../creature-system/power";
+import { chosenHabits, habitOfReason, habitsDoneOn, readyForBed, type Habit } from "../habits/habits";
 import { TOYS } from "../room/toys";
 import { starsCollected } from "../star-collection/collection";
 import { stickersEarned } from "../stickers/stickers";
@@ -44,6 +45,10 @@ export interface StarNews {
   toyReached: boolean;
   /** 這次加星讓精靈得到裝備或升級 */
   powerUp?: "gear" | "level";
+  /** 家長從好習慣卡加的星星 */
+  habit?: Habit;
+  /** 這張卡做完後，睡前的卡全部完成了 */
+  readyForBed?: boolean;
 }
 
 export interface GameListener {
@@ -97,6 +102,14 @@ export function useGame(
     const is = powerOf(after);
     const powerUp =
       is.worn.length > was.worn.length ? "gear" : is.level > was.level ? "level" : undefined;
+    const habit = outcome.ok ? habitOfReason(outcome.transaction.reason) : undefined;
+    const bed =
+      outcome.ok &&
+      habit?.time === "evening" &&
+      readyForBed(
+        chosenHabits(settings.habits),
+        habitsDoneOn([...transactions, outcome.transaction], new Date(outcome.transaction.createdAt)),
+      );
     listener.current?.onStarNews({
       outcome,
       giftReached: settings.gifts.some((g) => !g.givenAt && g.stars > before && g.stars <= after),
@@ -104,6 +117,7 @@ export function useGame(
         TOYS.some((t) => t.stars > before && t.stars <= after) ||
         stickersEarned(after) > stickersEarned(before),
       ...(powerUp ? { powerUp } : {}),
+      ...(habit ? { habit, readyForBed: bed } : {}),
       ...(next && outcome.ok ? { starsToEvolve: next.threshold - outcome.stars } : {}),
     });
   }

@@ -40,6 +40,16 @@ export interface GameSettings {
   petName: string;
   /** 「聽數字」出題的範圍，包含頭尾 */
   numberRange: NumberRange;
+  /** 好習慣卡：家長選的習慣 ID，照目錄順序顯示 */
+  habits: string[];
+  /** 小星獸起床和睡覺的時間 */
+  dayClock: DayClock;
+}
+
+/** 一天之中的分鐘數，例如 20:30 是 1230；起床一定比睡覺早 */
+export interface DayClock {
+  wake: number;
+  sleep: number;
 }
 
 export interface NumberRange {

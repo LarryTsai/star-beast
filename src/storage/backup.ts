@@ -2,6 +2,7 @@ import { CREATURES } from "../features/creature-system/creatures";
 import { DRESSES, PRINCESSES } from "../features/princesses/princesses";
 import { TOYS } from "../features/room/toys";
 import {
+  AWAKE_AT_LEAST,
   CHILD_ID,
   DEFAULT_PROFILE,
   DEFAULT_SETTINGS,
@@ -11,7 +12,9 @@ import {
   PET_NAME_MAX,
   STARTER_CREATURE_ID,
 } from "../shared/constants/defaults";
+import { HABITS, HABIT_LIMIT } from "../features/habits/habits";
 import type {
+  DayClock,
   EvolutionRecord,
   GameProfile,
   GameSettings,
@@ -262,6 +265,21 @@ function readNumberRange(value: unknown): NumberRange {
   return { from, to: asInteger(o.to, from + NUMBER_SPAN, NUMBER_HIGHEST) };
 }
 
+function readHabits(value: unknown): string[] {
+  check(Array.isArray(value) && value.every((id) => typeof id === "string"));
+  const known = new Set(HABITS.map((habit) => habit.id));
+  return [...new Set(value as string[])].filter((id) => known.has(id)).slice(0, HABIT_LIMIT);
+}
+
+/** 起床比睡覺晚這種設定不會出現在正常的備份裡 */
+function readDayClock(value: unknown): DayClock {
+  const o = asObject(value);
+  const wake = asInteger(o.wake, 0, 24 * 60 - 1);
+  const sleep = asInteger(o.sleep, 0, 24 * 60 - 1);
+  check(sleep - wake >= AWAKE_AT_LEAST);
+  return { wake, sleep };
+}
+
 function readSettings(value: unknown): GameSettings {
   const o: Record<string, unknown> = { ...withDefaults(asObject(value)) };
   const flag = (name: keyof GameSettings) => {
@@ -295,5 +313,7 @@ function readSettings(value: unknown): GameSettings {
     roomTheme: asOneOf(o.roomTheme, ["bedroom", "garden", "space"]),
     petName: readPetName(o.petName),
     numberRange: readNumberRange(o.numberRange),
+    habits: readHabits(o.habits),
+    dayClock: readDayClock(o.dayClock),
   };
 }

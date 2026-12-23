@@ -4,6 +4,8 @@ import Animated from "react-native-reanimated";
 import { creatureById } from "@game/features/creature-system/creatures";
 import { powerOf } from "@game/features/creature-system/power";
 import type { CreatureControl } from "@game/features/creature-system/useCreature";
+import type { DayPart } from "@game/features/habits/dayParts";
+import { chosenHabits, habitsDoneOn } from "@game/features/habits/habits";
 import { pendingEvolution } from "@game/features/evolution-system/evolutionRules";
 import { companionOf, companionsOf, HOME_PRINCESSES, princessProgress, type Princess } from "@game/features/princesses/princesses";
 import { questStatus } from "@game/features/princesses/quests";
@@ -41,8 +43,9 @@ export type HomeRequest =
 interface Props {
   game: Game;
   creature: CreatureControl;
+  dayPart: DayPart;
   onOpen(request: HomeRequest): void;
-  onGo(view: "encyclopedia" | "stars" | "room" | "quest"): void;
+  onGo(view: "encyclopedia" | "stars" | "room" | "quest" | "habits"): void;
   onStickerBook(): void;
 }
 
@@ -55,7 +58,7 @@ const PANELS_BELOW_MIN_HEIGHT = 1180;
 /** 面板最多佔畫面高度的比例，其餘留給舞台 */
 const PANELS_BELOW_SHARE = 0.28;
 
-export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Props) {
+export function HomeScreen({ game, creature, dayPart, onOpen, onGo, onStickerBook }: Props) {
   const { snapshot, busy } = game;
   const { settings, profile } = snapshot;
   const { tablet, landscape, shortLandscape, insets, rem, height } = useLayout();
@@ -80,6 +83,11 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
   const guestCall = settings.socialEventsEnabled ? holiday && GUEST_CALLS[holiday] : undefined;
   const [choosing, setChoosing] = useState(false);
   const left = childStarsLeft(snapshot, new Date());
+  const habits = chosenHabits(settings.habits);
+  const habitsDone = habitsDoneOn(snapshot.transactions, now);
+  const habitsLeft = habits.filter((habit) => !habitsDone.has(habit.id)).length;
+  // 天黑後背景變暗；睡覺時間掛上月亮
+  const dark = dayPart === "night" ? 0.62 : dayPart === "bedtime" ? 0.32 : 0;
   const starIcon = useRef<ComponentRef<typeof View>>(null);
 
   const header = (
@@ -117,6 +125,11 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
         我的家
       </Button>
       {holiday === "christmas" && <Snowfall />}
+      {dark > 0 && (
+        <T size={2.6} style={styles.moon}>
+          🌙
+        </T>
+      )}
       <MagicShow showing={magic.showing} />
       {guestCall && (
         <Pressable
@@ -257,6 +270,16 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
         </View>
       </Button>
       <View style={styles.row}>
+        {habits.length > 0 && (
+          <Button
+            kind={habitsLeft > 0 && (dayPart === "bedtime" || dayPart === "morning") ? "pink" : undefined}
+            label={habitsLeft > 0 ? `好習慣卡，還有 ${habitsLeft} 張` : "好習慣卡，今天都做到了"}
+            style={styles.habits}
+            onPress={() => onGo("habits")}
+          >
+            {habitsLeft > 0 ? `好習慣 ${habits.length - habitsLeft}/${habits.length}` : "都做到了！"}
+          </Button>
+        )}
         {[2, 3].map((amount) => (
           <Button key={amount} disabled={busy} style={styles.grow} onPress={() => onOpen({ kind: "add", amount })}>
             {`+${amount}`}
@@ -287,13 +310,20 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
     </ScrollView>
   );
 
+  const scenery = (
+    <>
+      <HomeScenery width={frame.width} height={frame.height} ground={ground} />
+      {dark > 0 && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(12,16,52,${dark})` }]} />}
+    </>
+  );
+
   if (shortLandscape) {
     return (
       <Frame
         style={page}
         innerRef={frameRef}
         onSize={setFrame}
-        scenery={<HomeScenery width={frame.width} height={frame.height} ground={ground} />}
+        scenery={scenery}
       >
         {header}
         <View style={styles.split}>
@@ -314,7 +344,7 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
         style={page}
         innerRef={frameRef}
         onSize={setFrame}
-        scenery={<HomeScenery width={frame.width} height={frame.height} ground={ground} />}
+        scenery={scenery}
       >
         {header}
         <View style={[styles.split, { gap: 28 }]}>
@@ -335,7 +365,7 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
         style={page}
         innerRef={frameRef}
         onSize={setFrame}
-        scenery={<HomeScenery width={frame.width} height={frame.height} ground={ground} />}
+        scenery={scenery}
       >
       {header}
       {counter}
@@ -470,6 +500,8 @@ const styles = StyleSheet.create({
   home: { flex: 1, gap: 10, backgroundColor: COLORS.night },
   grow: { flex: 1 },
   row: { flexDirection: "row", gap: 10 },
+  habits: { flex: 1.3 },
+  moon: { position: "absolute", top: 8, left: "44%" },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
   starRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16 },
   /** 亮色背景上的字要有深色底才看得清楚 */

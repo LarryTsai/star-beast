@@ -229,6 +229,9 @@ describe("備份", () => {
     ["聽數字範圍太窄", (f) => (f.data.settings.numberRange = { from: 5, to: 9 })],
     ["聽數字範圍顛倒", (f) => (f.data.settings.numberRange = { from: 20, to: 10 })],
     ["聽數字範圍不是整數", (f) => (f.data.settings.numberRange = { from: 1.5, to: 10 })],
+    ["好習慣不是清單", (f) => (f.data.settings.habits = "brush")],
+    ["起床比睡覺晚", (f) => (f.data.settings.dayClock = { wake: 22 * 60, sleep: 7 * 60 })],
+    ["醒著不到 8 小時", (f) => (f.data.settings.dayClock = { wake: 12 * 60, sleep: 19 * 60 })],
     ["缺少欄位", (f) => delete f.data.unlocked],
   ])("拒絕%s", async (_name, damage) => {
     await play();
@@ -247,12 +250,22 @@ describe("備份", () => {
     delete file.data.settings.petName;
     delete file.data.settings.seasonsEnabled;
     delete file.data.settings.numberRange;
+    delete file.data.settings.habits;
+    delete file.data.settings.dayClock;
     delete file.data.room;
     delete file.data.stickers;
     delete file.data.princesses;
     delete file.data.questDays;
     expect(parseBackup(JSON.stringify(file)).settings.gifts).toEqual(gifts);
     expect(parseBackup(JSON.stringify(file)).settings.numberRange).toEqual({ from: 1, to: 10 });
+    expect(parseBackup(JSON.stringify(file)).settings.habits).toContain("night-teeth");
+    expect(parseBackup(JSON.stringify(file)).settings.dayClock).toEqual({ wake: 420, sleep: 1230 });
+  });
+
+  it("備份裡不認得的好習慣卡略過，重複的只留一張", async () => {
+    const file = JSON.parse(toBackup(await repo.load(), new Date()));
+    file.data.settings.habits = ["bath", "dragon", "bath", "potty"];
+    expect(parseBackup(JSON.stringify(file)).settings.habits).toEqual(["bath", "potty"]);
   });
 
   it("舊存檔沒有聽數字範圍時用 1 到 10，改過後存得住，也能備份還原", async () => {

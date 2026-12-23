@@ -29,6 +29,8 @@ import { openDb } from "./platform/openDb";
 import { ClosetScreen } from "./princess/ClosetScreen";
 import { PrincessArrival } from "./princess/PrincessArrival";
 import { QuestScreen } from "./princess/QuestScreen";
+import { HabitScreen } from "./habits/HabitScreen";
+import { useDayPart } from "./habits/useDayPart";
 import { GiftOpening } from "./room/GiftOpening";
 import { RoomScreen } from "./room/RoomScreen";
 import { festivalMusicOn, seasonOn } from "@game/features/season/seasons";
@@ -120,7 +122,7 @@ export function App() {
   );
 }
 
-type Screen = "home" | "parent" | "encyclopedia" | "stars" | "room" | "theater" | "stickers" | "closet" | "quest";
+type Screen = "home" | "parent" | "encyclopedia" | "stars" | "room" | "theater" | "stickers" | "closet" | "quest" | "habits";
 
 function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEngine }) {
   const listener = useRef<GameListener>(null);
@@ -146,6 +148,7 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
   const festival = settings.seasonsEnabled ? festivalMusicOn(new Date()) : undefined;
   useLayoutEffect(() => (festival ? audio.music(festival) : undefined), [audio, festival]);
 
+  const dayPart = useDayPart(settings.dayClock);
   const creature = useCreature({
     attribute: form.attribute,
     audio,
@@ -153,6 +156,7 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
     visitsEnabled: settings.socialEventsEnabled,
     // 有節日客人的圖才會來；看的是今天，不受目前在哪個畫面影響
     season: settings.seasonsEnabled && seasonArtOn(new Date())?.guest ? seasonOn(new Date()) : undefined,
+    dayPart,
   });
   const { lastTouch, welcome } = creature;
   useEffect(() => {
@@ -197,6 +201,8 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
         );
       case "closet":
         return <ClosetScreen game={game} onExit={goHome} onQuest={() => setView("quest")} />;
+      case "habits":
+        return <HabitScreen game={game} dayPart={dayPart} onExit={goHome} onDone={goHome} />;
       case "quest":
         return <QuestScreen game={game} onExit={goHome} onCloset={() => setView("closet")} />;
       case "stars":
@@ -215,7 +221,16 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
       case "encyclopedia":
         return <EncyclopediaScreen snapshot={snapshot} onExit={goHome} />;
       default:
-        return <HomeScreen game={game} creature={creature} onOpen={setOverlay} onGo={setView} onStickerBook={() => openBook()} />;
+        return (
+          <HomeScreen
+            game={game}
+            creature={creature}
+            dayPart={dayPart}
+            onOpen={setOverlay}
+            onGo={setView}
+            onStickerBook={() => openBook()}
+          />
+        );
     }
   }
 

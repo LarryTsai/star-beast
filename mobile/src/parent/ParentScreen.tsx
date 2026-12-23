@@ -6,8 +6,16 @@ import { creatureById, petNameOf } from "@game/features/creature-system/creature
 import { starsCollected } from "@game/features/star-collection/collection";
 import { childStarsLeft, findUndoable, nextMilestone, reversedIds } from "@game/features/star-system/starRules";
 import type { Game } from "@game/features/star-system/useGame";
-import { NUMBER_HIGHEST, NUMBER_LOWEST, NUMBER_SPAN } from "@game/shared/constants/defaults";
-import type { Gift, NumberRange, StarTransaction } from "@game/shared/types/game";
+import { BEDTIME_SOON_MINUTES, clockText } from "@game/features/habits/dayParts";
+import { HABIT_LIMIT, HABITS } from "@game/features/habits/habits";
+import {
+  AWAKE_AT_LEAST,
+  CLOCK_STEP,
+  NUMBER_HIGHEST,
+  NUMBER_LOWEST,
+  NUMBER_SPAN,
+} from "@game/shared/constants/defaults";
+import type { DayClock, Gift, NumberRange, StarTransaction } from "@game/shared/types/game";
 import { HAS_SEASON_ART } from "../season/seasonArt";
 import { MAX_DAILY_LIMIT } from "../home/HomeDialogs";
 import type { IconName } from "../ui/Scenery";
@@ -46,6 +54,7 @@ export function ParentScreen({ game, cloud, cloudState, onExit, onTheater }: Pro
     stars: () => (
       <>
         <AdjustStars game={game} />
+        <HabitSettings game={game} />
         <RuleSettings game={game} />
       </>
     ),
@@ -55,6 +64,7 @@ export function ParentScreen({ game, cloud, cloudState, onExit, onTheater }: Pro
       <>
         <CreatureSection game={game} />
         <LifeSettings game={game} />
+        <DayClockSettings game={game} />
         <NumberRangeSettings game={game} />
         <Section title="動作劇場">
           <T color={COLORS.muted}>所有動作、咒語、變身、音效和配樂都能按來看看，不會改變遊戲進度。</T>
@@ -405,6 +415,69 @@ function LifeSettings({ game }: { game: Game }) {
         onChange={(reducedMotion) => update({ reducedMotion })}
       />
     </View>
+  );
+}
+
+/** 首頁「好習慣」裡的卡片；孩子做到後點卡片，家長確認就加一顆星星，每張卡一天一次 */
+function HabitSettings({ game }: { game: Game }) {
+  const chosen = game.snapshot.settings.habits;
+  const full = chosen.length >= HABIT_LIMIT;
+  const toggle = (id: string) =>
+    void game.updateSettings({ habits: chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id] });
+  return (
+    <Section title="好習慣卡">
+      <T color={COLORS.muted}>
+        {`選孩子正在練習的事，最多 ${HABIT_LIMIT} 張。孩子做到後在首頁點「好習慣」，家長確認就加 1 顆星星，每張卡一天一次。`}
+      </T>
+      <Row>
+        {HABITS.map((habit) => {
+          const on = chosen.includes(habit.id);
+          return (
+            <Button
+              key={habit.id}
+              selected={on}
+              disabled={game.busy || (!on && full)}
+              onPress={() => toggle(habit.id)}
+            >
+              {`${habit.emoji} ${habit.name}`}
+            </Button>
+          );
+        })}
+      </Row>
+    </Section>
+  );
+}
+
+/** 小星獸跟著孩子的作息：睡前半小時開始想睡，睡覺時間到了就睡著 */
+function DayClockSettings({ game }: { game: Game }) {
+  const { wake, sleep } = game.snapshot.settings.dayClock;
+  const update = (dayClock: DayClock) => void game.updateSettings({ dayClock });
+  return (
+    <Section title="小星獸的一天">
+      <T color={COLORS.muted}>
+        {`早上說早安；睡前 ${BEDTIME_SOON_MINUTES} 分鐘開始打哈欠、提醒刷牙；睡覺時間到了就睡著，不會有朋友來玩。`}
+      </T>
+      <Stepper
+        label="起床"
+        value={wake}
+        min={4 * 60}
+        max={sleep - AWAKE_AT_LEAST}
+        step={CLOCK_STEP}
+        disabled={game.busy}
+        format={clockText}
+        onChange={(value) => update({ wake: value, sleep })}
+      />
+      <Stepper
+        label="睡覺"
+        value={sleep}
+        min={wake + AWAKE_AT_LEAST}
+        max={23 * 60 + 45}
+        step={CLOCK_STEP}
+        disabled={game.busy}
+        format={clockText}
+        onChange={(value) => update({ wake, sleep: value })}
+      />
+    </Section>
   );
 }
 

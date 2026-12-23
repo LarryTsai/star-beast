@@ -1,4 +1,4 @@
-import type { GameProfile, GameSettings, NumberRange } from "../types/game";
+import type { DayClock, GameProfile, GameSettings, NumberRange } from "../types/game";
 
 /** 單一兒童檔案，MVP 固定使用同一個 ID */
 export const CHILD_ID = "child-1";
@@ -14,6 +14,14 @@ export const NUMBER_LOWEST = 1;
 export const NUMBER_HIGHEST = 100;
 export const NUMBER_SPAN = 5;
 export const DEFAULT_NUMBER_RANGE: NumberRange = { from: 1, to: 10 };
+
+/** 一開始先放幾張最常用的好習慣卡，家長再自己增減 */
+export const DEFAULT_HABITS: readonly string[] = ["morning-teeth", "get-dressed", "tidy-toys", "night-teeth", "bed-on-time"];
+/** 早上 7:00 起床、晚上 8:30 睡覺 */
+export const DEFAULT_DAY_CLOCK: DayClock = { wake: 7 * 60, sleep: 20 * 60 + 30 };
+/** 時間以 15 分鐘為一格，起床和睡覺至少差 8 小時 */
+export const CLOCK_STEP = 15;
+export const AWAKE_AT_LEAST = 8 * 60;
 
 export const DEFAULT_PROFILE: GameProfile = {
   childId: CHILD_ID,
@@ -44,4 +52,6 @@ export const DEFAULT_SETTINGS: GameSettings = {
   roomTheme: "bedroom",
   petName: "",
   numberRange: DEFAULT_NUMBER_RANGE,
+  habits: [...DEFAULT_HABITS],
+  dayClock: DEFAULT_DAY_CLOCK,
 };

@@ -3,6 +3,7 @@ import type { AudioEngine } from "../../engine/audio-engine/effects";
 import { finish, moodOf, pickAmbient, request, RESTING, start, type Behavior } from "../../engine/behavior-engine/behavior";
 import { pickLine, type Line, type LinePool } from "../../engine/dialogue-engine/lines";
 import type { CreatureAttribute } from "../../shared/types/game";
+import type { DayPart } from "../habits/dayParts";
 import type { SeasonId } from "../season/seasons";
 import { callSeasonGuest, drawVisit, VISIT_CHECK_MS, VISIT_GAP_MS, type Visit, type VisitLog } from "../social-system/visits";
 import type { StarNews } from "../star-system/useGame";
@@ -32,7 +33,18 @@ export interface CreatureOptions {
   visitsEnabled: boolean;
   /** 節日期間有節日客人來玩 */
   season?: SeasonId;
+  /** 跟著家長設定的作息：早上打招呼、睡前想睡、晚上睡覺 */
+  dayPart: DayPart;
 }
+
+/** 打開遊戲時依時間打招呼 */
+const HELLO: Record<DayPart, LinePool> = {
+  morning: "morning",
+  day: "greeting",
+  evening: "greeting",
+  bedtime: "bedtime",
+  night: "night",
+};
 
 export interface CreatureControl {
   behavior: Behavior;
@@ -60,14 +72,19 @@ export interface CreatureControl {
 }
 
 export function useCreature(options: CreatureOptions): CreatureControl {
-  const { attribute, audio, active, visitsEnabled, season } = options;
+  const { attribute, audio, active, season, dayPart } = options;
+  const asleep = dayPart === "night";
+  // 睡前和晚上不會有朋友來玩
+  const visitsEnabled = options.visitsEnabled && dayPart !== "bedtime" && !asleep;
   const [behavior, setBehavior] = useState(RESTING);
-  const [speech, setSpeech] = useState<Speech>(() => ({ who: "host", line: pickLine("greeting") }));
+  const [speech, setSpeech] = useState<Speech>(() => ({ who: "host", line: pickLine(HELLO[dayPart]) }));
   const [visit, setVisit] = useState<Visit>();
   const [flight, setFlight] = useState({ id: 0, count: 0 });
   const lastLineId = useRef("");
   const lastChatter = useRef(-Infinity);
   const lastStarAt = useRef(-Infinity);
+  const goodnightTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(goodnightTimer.current), []);
   const visitLog = useRef<VisitLog>(undefined);
   visitLog.current ??= {
     lastInteractionAt: performance.now(),
@@ -98,8 +115,8 @@ export function useCreature(options: CreatureOptions): CreatureControl {
     visitLog.current!.lastInteractionAt = performance.now();
   }, []);
   const welcome = useCallback(() => {
-    if (!lastLineId.current) say("greeting", false);
-  }, [say]);
+    if (!lastLineId.current) say(HELLO[dayPart], false);
+  }, [say, dayPart]);
 
   const visiting = behavior.action === "visit";
   const welcomeGuest = useCallback(
@@ -136,20 +153,23 @@ export function useCreature(options: CreatureOptions): CreatureControl {
           welcomeGuest(arrival);
           return;
         }
-        const mood = moodOf(now - visitLog.current!.lastInteractionAt, now - lastStarAt.current);
-        const next = pickAmbient(behavior, now, attribute, Math.random, mood);
+        const mood =
+          dayPart === "bedtime" ? "sleepy" : moodOf(now - visitLog.current!.lastInteractionAt, now - lastStarAt.current);
+        // 睡覺時間一直睡，被叫醒也很快又睡著
+        const next = asleep ? "nap" : pickAmbient(behavior, now, attribute, Math.random, mood);
         if (!next) return;
         play(next);
         const pool = actionSpec(next).lines;
-        if (pool && now - lastChatter.current >= CHATTER_COOLDOWN_MS) {
+        if (pool && !asleep && now - lastChatter.current >= CHATTER_COOLDOWN_MS) {
           lastChatter.current = now;
           say(pool, false);
         }
       },
-      min + Math.random() * (max - min),
+      // 睡著時一覺接一覺，不會醒來東張西望
+      asleep ? 60 : min + Math.random() * (max - min),
     );
     return () => clearInterval(timer);
-  }, [behavior, visit, attribute, active, play, say, welcomeGuest]);
+  }, [behavior, visit, attribute, active, play, say, welcomeGuest, dayPart, asleep]);
 
   // 閒置一陣子後，偶爾有訪客
   useEffect(() => {
@@ -219,13 +239,13 @@ export function useCreature(options: CreatureOptions): CreatureControl {
     },
     touch(part) {
       audio.play("tap");
-      const action = TOUCH_ACTIONS[part];
+      const action = asleep ? "yawn" : TOUCH_ACTIONS[part];
       // 正在回應星星或接待訪客時不搶話
       if (start(behavior, action, 0) === behavior) return;
       play(action);
-      say(actionSpec(action).lines!, false);
+      say(asleep ? "night" : actionSpec(action).lines!, false);
     },
-    onStarNews({ outcome, starsToEvolve, giftReached, toyReached, powerUp }) {
+    onStarNews({ outcome, starsToEvolve, giftReached, toyReached, powerUp, habit, readyForBed }) {
       if (!outcome.ok) {
         if (outcome.rejection !== "DAILY_LIMIT") return;
         play("headPat");
@@ -253,12 +273,19 @@ export function useCreature(options: CreatureOptions): CreatureControl {
             ? "toyBox"
             : powerUp === "gear"
               ? "newGear"
-              : powerUp === "level"
-                ? "levelUp"
-                : almost
-                  ? "almostEvolve"
-                  : "add";
+              : habit
+                ? habit.praise
+                : powerUp === "level"
+                  ? "levelUp"
+                  : almost
+                    ? "almostEvolve"
+                    : "add";
       say(pool, true);
+      // 睡前的事都做完了，稱讚完再說晚安
+      if (readyForBed && (dayPart === "evening" || dayPart === "bedtime" || asleep)) {
+        clearTimeout(goodnightTimer.current);
+        goodnightTimer.current = setTimeout(() => say("goodnight", true), SPEECH_MS);
+      }
       setFlight((current) => ({ id: current.id + 1, count: transaction.amount }));
     },
     onSaveFailed() {
