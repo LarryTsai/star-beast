@@ -43,7 +43,7 @@ export interface WriteTx extends ReadTx {
   clear(table: TableName): Promise<void>;
 }
 
-/** 遊戲邏輯只依賴這個介面：網頁用 IndexedDB，App 用 SQLite */
+/** 遊戲邏輯只依賴這個介面：App 用 SQLite，在瀏覽器預覽時用 IndexedDB */
 export interface GameDb {
   read<T>(work: (tx: ReadTx) => Promise<T>): Promise<T>;
   /** 整段一起成功或一起失敗；work 丟出錯誤時全部不寫入。同時只會有一段在執行 */
