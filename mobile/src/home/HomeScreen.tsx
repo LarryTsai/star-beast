@@ -37,7 +37,7 @@ import { StarCounter } from "./StarCounter";
 
 export type HomeRequest =
   | { kind: "add"; amount: number }
-  | { kind: "subtract" | "enter" | "evolve" | "name" | "full" | "sticker" | "egg" }
+  | { kind: "subtract" | "enter" | "evolve" | "name" | "full" | "sticker" | "egg" | "surprise" }
   | { kind: "princess"; princess: Princess }
   | { kind: "toy"; toy: Toy };
 

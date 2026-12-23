@@ -33,6 +33,9 @@ import { HabitScreen } from "./habits/HabitScreen";
 import { useDayPart } from "./habits/useDayPart";
 import { GiftOpening } from "./room/GiftOpening";
 import { EggHatching } from "./pets/EggHatching";
+import { SurpriseOpening } from "./surprise/SurpriseOpening";
+import { dayOf } from "@game/features/princesses/quests";
+import { lastSurpriseDay, rememberSurpriseDay } from "./platform/surpriseDay";
 import { RoomScreen } from "./room/RoomScreen";
 import { festivalMusicOn, seasonOn } from "@game/features/season/seasons";
 import { SeasonContext, seasonArtOn } from "./season/seasonArt";
@@ -123,6 +126,9 @@ export function App() {
   );
 }
 
+/** 先讓小星獸打完招呼，小驚喜才出現 */
+const SURPRISE_DELAY_MS = 2500;
+
 type Screen = "home" | "parent" | "encyclopedia" | "stars" | "room" | "theater" | "stickers" | "closet" | "quest" | "habits";
 
 function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEngine }) {
@@ -170,6 +176,27 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
   // 只在開啟時檢查一次
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => void catchUpEvolution(), []);
+
+  // 每天第一次在首頁時送上小驚喜；睡前和晚上不打擾，等打招呼說完再出現
+  const today = dayOf(new Date());
+  const surpriseChecked = useRef<string>(undefined);
+  useEffect(() => {
+    if (view !== "home" || overlay || dayPart === "night" || dayPart === "bedtime") return;
+    if (surpriseChecked.current === today) return;
+    let left = false;
+    const timer = setTimeout(async () => {
+      const seen = await lastSurpriseDay();
+      if (left) return;
+      surpriseChecked.current = today;
+      if (seen === today) return;
+      rememberSurpriseDay(today);
+      setOverlay({ kind: "surprise" });
+    }, SURPRISE_DELAY_MS);
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
+  }, [view, overlay, dayPart, today]);
   useEffect(() => {
     const timer = setTimeout(welcome, 800);
     return () => clearTimeout(timer);
@@ -344,6 +371,7 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
           }}
         />
       )}
+      {overlay?.kind === "surprise" && <SurpriseOpening onClose={close} />}
       {overlay?.kind === "egg" && (
         <EggHatching
           onHatch={game.hatchEgg}
