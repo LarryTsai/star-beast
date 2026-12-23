@@ -11,6 +11,11 @@
 - 小朋友要一眼認得出來。幽靈、巫婆、蜘蛛畫得可愛，不要嚇人。
 - 已經有圖，不用畫：balloon、robot、star。
 
+## 目前進度（2026-12-23）
+
+- 第一批 32 張全部做好；第二批先做好 `bed` 和 `door`。檔案都在 `public/words/`。
+- 原圖在 `docs/words/`，用 `python docs/creature-preview/make_words.py` 切開、去背。
+
 ## 第一批：圖到了才會出題
 
 | 檔名 | 單字 | 場景 |

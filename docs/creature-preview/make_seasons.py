@@ -75,6 +75,8 @@ SEASONS = {
             "blink": "lunar-new-year/lion-blink",
             # 原圖腳底在 y=905，往下移到 943
             "drop": 38,
+            # 這個高度以下，沒有彩度的淺灰色是地上的陰影，要去掉
+            "shadow_from": 830,
             "eyes": (340, 350, 690, 470),
             "arm": [(330, 553), (360, 563), (375, 583), (380, 613), (370, 648), (340, 663), (250, 638), (185, 618),
                     (185, 498), (260, 498), (300, 538)],
@@ -128,6 +130,8 @@ def guest(season, cfg):
     bg, dist = background(img)
     lab, _ = nd.label(bg)
     bg = lab == lab[0, 0]  # 鬍子、眼白很淡，只有連到外面的白才是背景
+    if "shadow_from" in cfg:
+        bg |= (yy > cfg["shadow_from"]) & (np.ptp(img, axis=2) < 30) & (img.min(2) > 90)
     fg = biggest(~bg)
     bg = ~fg
     depth = nd.distance_transform_edt(fg)
