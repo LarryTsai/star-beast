@@ -9,7 +9,7 @@ import { GiftSettings } from "../star-collection/GiftSettings";
 import type { CloudState, CloudSync } from "../../cloud/cloudSync";
 import { AccountSection } from "./AccountSection";
 import { DataSection } from "./DataSection";
-import { ExperienceSettings, RuleSettings } from "./SettingsSections";
+import { ExperienceSettings, NumberRangeSettings, RuleSettings } from "./SettingsSections";
 
 interface Props {
   game: Game;
@@ -84,6 +84,7 @@ export function ParentPanel({ game, audio, cloud, cloudState, onExit }: Props) {
 
       <GiftSettings game={game} />
       <RuleSettings game={game} />
+      <NumberRangeSettings game={game} />
 
       <section aria-labelledby="creature-title">
         <div className="section-head">

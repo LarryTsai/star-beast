@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from "react";
 import type { AudioEngine } from "../../engine/audio-engine/audio";
 import { pickLine } from "../../engine/dialogue-engine/lines";
+import { NUMBER_HIGHEST, NUMBER_LOWEST, NUMBER_SPAN } from "../../shared/constants/defaults";
+import type { NumberRange } from "../../shared/types/game";
 import { childStarsLeft, nextMilestone } from "../star-system/starRules";
 import type { Game } from "../star-system/useGame";
 
@@ -46,6 +48,61 @@ export function RuleSettings({ game }: { game: Game }) {
       ) : (
         <p>第一次進化已達標，門檻不用再調整。更多進化會在之後的版本開放。</p>
       )}
+    </section>
+  );
+}
+
+const NUMBER_PRESETS: readonly NumberRange[] = [
+  { from: 1, to: 10 },
+  { from: 1, to: 20 },
+  { from: 10, to: 50 },
+  { from: 1, to: 100 },
+];
+
+/** 「猜猜看」裡聽數字的範圍；和手機 App 的家長設定相同，會隨雲端同步 */
+export function NumberRangeSettings({ game }: { game: Game }) {
+  const { from, to } = game.snapshot.settings.numberRange;
+  const update = (numberRange: NumberRange) => void game.updateSettings({ numberRange });
+  const plain = (value: number) => String(value);
+  return (
+    <section aria-labelledby="number-range-title">
+      <h2 id="number-range-title">猜猜看：聽數字</h2>
+      <p>{`精靈用英文唸 ${from} 到 ${to} 之間的數字，孩子從三張數字卡選出來。`}</p>
+      <div className="amounts">
+        {NUMBER_PRESETS.map((preset) => (
+          <button
+            key={`${preset.from}-${preset.to}`}
+            className="button"
+            aria-pressed={preset.from === from && preset.to === to}
+            disabled={game.busy}
+            onClick={() => update(preset)}
+          >
+            {`${preset.from}–${preset.to}`}
+          </button>
+        ))}
+      </div>
+      <Stepper
+        label="最小"
+        note={`最大和最小至少差 ${NUMBER_SPAN}`}
+        value={from}
+        min={NUMBER_LOWEST}
+        max={to - NUMBER_SPAN}
+        step={1}
+        disabled={game.busy}
+        format={plain}
+        onChange={(value) => update({ from: value, to })}
+      />
+      <Stepper
+        label="最大"
+        note={`最多到 ${NUMBER_HIGHEST}`}
+        value={to}
+        min={from + NUMBER_SPAN}
+        max={NUMBER_HIGHEST}
+        step={5}
+        disabled={game.busy}
+        format={plain}
+        onChange={(value) => update({ from, to: value })}
+      />
     </section>
   );
 }
@@ -109,10 +166,14 @@ interface StepperProps {
   max: number;
   step: number;
   disabled: boolean;
+  /** 顯示的文字；預設是「幾顆」星星 */
+  format?(value: number): string;
   onChange(value: number): void;
 }
 
-export function Stepper({ label, note, value, min, max, step, disabled, onChange }: StepperProps) {
+const stars = (value: number) => `${value} 顆`;
+
+export function Stepper({ label, note, value, min, max, step, disabled, format = stars, onChange }: StepperProps) {
   return (
     <div className="setting" role="group" aria-label={label}>
       <span>
@@ -128,7 +189,7 @@ export function Stepper({ label, note, value, min, max, step, disabled, onChange
         >
           −
         </button>
-        <output>{value} 顆</output>
+        <output>{format(value)}</output>
         <button
           className="button"
           aria-label={`${label}：增加`}
