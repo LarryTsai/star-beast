@@ -73,6 +73,14 @@ export const companionOf = (records: readonly PrincessRecord[]): PrincessRecord 
     undefined,
   );
 
+/** 首頁和我的家同時能有幾位公主；太多會擋住小星獸 */
+export const HOME_PRINCESSES = 2;
+export const ROOM_PRINCESSES = 3;
+
+/** 最近在衣櫥選過的幾位一起陪著小星獸，最新選的排第一 */
+export const companionsOf = (records: readonly PrincessRecord[], count: number): PrincessRecord[] =>
+  [...records].sort((a, b) => b.pickedAt.localeCompare(a.pickedAt)).slice(0, count);
+
 export interface PrincessProgress {
   /** 正在敲門的公主；一天最多一位，明天才會期待誰要來 */
   knocking?: Princess;

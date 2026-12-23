@@ -17,6 +17,12 @@ export const GEAR: readonly Gear[] = [
   { id: "wings", name: "光之翅膀", stars: 75 },
 ];
 
+/** 裝備都拿到後，每到這些星星數裝備就升一級：光環更亮、守護星星更多、翅膀更大 */
+export const GRADES = [100, 150, 200] as const;
+/** 每升一級長大一點，最多大這麼多 */
+const GROWTH_PER_LEVEL = 0.01;
+const MAX_GROWTH = 0.1;
+
 export interface Power {
   level: number;
   /** 這一級已累積幾顆 */
@@ -24,16 +30,27 @@ export interface Power {
   needed: number;
   worn: GearId[];
   nextGear?: { gear: Gear; remaining: number };
+  /** 裝備等級，0 是剛拿到的樣子，最高 3 */
+  grade: number;
+  nextGrade?: { remaining: number };
+  /** 身體放大的倍數，1–1.1 */
+  growth: number;
 }
 
 /** 能力只看累計星星，所以扣點不會讓精靈變弱 */
 export function powerOf(collected: number): Power {
   const gear = GEAR.find((g) => g.stars > collected);
+  const level = Math.floor(collected / STARS_PER_LEVEL) + 1;
+  const grade = GRADES.filter((stars) => stars <= collected).length;
+  const nextGrade = GRADES.find((stars) => stars > collected);
   return {
-    level: Math.floor(collected / STARS_PER_LEVEL) + 1,
+    level,
     filled: collected % STARS_PER_LEVEL,
     needed: STARS_PER_LEVEL,
     worn: GEAR.filter((g) => g.stars <= collected).map((g) => g.id),
     ...(gear ? { nextGear: { gear, remaining: gear.stars - collected } } : {}),
+    grade,
+    ...(nextGrade ? { nextGrade: { remaining: nextGrade - collected } } : {}),
+    growth: 1 + Math.min((level - 1) * GROWTH_PER_LEVEL, MAX_GROWTH),
   };
 }

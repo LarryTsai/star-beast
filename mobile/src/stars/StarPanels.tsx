@@ -45,7 +45,7 @@ export const StarPanels = memo(function StarPanels({ snapshot, boxed = false, on
   return (
     <>
       <Panel boxed={boxed}>
-        <Counting total={collected} today={today} compact={boxed} />
+        <Counting total={collected} stars={snapshot.stars} today={today} compact={boxed} />
       </Panel>
       <Panel boxed={boxed}>
         <ToyShelf collected={collected} room={snapshot.room} onOpen={onOpenToy} />
@@ -233,7 +233,7 @@ function Gifts({ collected, gifts: all }: { collected: number; gifts: Gift[] }) 
 
 /** 精靈的等級與裝備；十格力量條可以跟著數 */
 function PowerSection({ name, collected }: { name: string; collected: number }) {
-  const { level, filled, needed, worn, nextGear } = powerOf(collected);
+  const { level, filled, needed, worn, nextGear, nextGrade } = powerOf(collected);
   return (
     <>
       <T heading center size={1.15}>{`${name}變強變帥`}</T>
@@ -248,7 +248,9 @@ function PowerSection({ name, collected }: { name: string; collected: number }) 
       <T center>
         {nextGear
           ? `再 ${nextGear.remaining} 顆，就有「${nextGear.gear.name}」！`
-          : "裝備都集滿了，超級帥！"}
+          : nextGrade
+            ? `再 ${nextGrade.remaining} 顆，裝備會變得更厲害！`
+            : "裝備升到最高級了，超級帥！"}
       </T>
       <View style={styles.grid}>
         {GEAR.map((gear) => {
@@ -281,7 +283,7 @@ const POP = css.keyframes({
 });
 
 /** 十顆一排；點星星或按按鈕，一邊亮起來一邊唸數字 */
-function Counting({ total, today, compact }: { total: number; today: number; compact: boolean }) {
+function Counting({ total, stars, today, compact }: { total: number; stars: number; today: number; compact: boolean }) {
   const audio = useAudio();
   // 滿一百顆收成一顆大星星，剩下的 1–100 顆攤開來數
   const hundreds = Math.floor(Math.max(total - 1, 0) / 100);
@@ -332,6 +334,11 @@ function Counting({ total, today, compact }: { total: number; today: number; com
           {numberInChinese(shown)}
         </T>
       </View>
+      {stars !== total && count === undefined && !step && (
+        <T bold center size={1.15}>
+          現在有 <T bold size={1.15} color={COLORS.star}>{stars}</T> 顆星星
+        </T>
+      )}
       <T center>{today > 0 ? `今天收集了 ${today} 顆，好棒！` : "今天還沒有收集星星，加油！"}</T>
 
       {hundreds > 0 && (

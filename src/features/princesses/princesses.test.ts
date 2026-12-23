@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import english from "../../../docs/voice-en/lines-en.json";
 import type { PrincessRecord } from "../../shared/types/game";
 import {
-  companionOf, DRESSES, dressLine, helloLine, PRINCESS_CHAT, PRINCESSES, princessProgress,
+  companionOf, companionsOf, DRESSES, dressLine, helloLine, PRINCESS_CHAT, PRINCESSES, princessProgress,
 } from "./princesses";
 import { dressesOf, QUEST_DRESS, QUEST_RIBBON, QUEST_STEPS, questOf, questQuestions, QUESTS, questStatus, sewing } from "./quests";
 
@@ -35,6 +35,10 @@ describe("公主", () => {
     expect(dressesOf([came("cinderella", today)], []).map((d) => d.id)).toEqual(["snowflake", "gold"]);
     expect(companionOf([])).toBeUndefined();
     expect(companionOf([came("snow-white", yesterday, today), came("cinderella", yesterday)])?.princessId).toBe("snow-white");
+    const three = [came("rapunzel", yesterday), came("snow-white", yesterday, today), came("cinderella", yesterday, new Date(2026, 11, 16, 10))];
+    expect(companionsOf(three, 2).map((p) => p.princessId)).toEqual(["cinderella", "snow-white"]);
+    expect(companionsOf(three, 3)).toHaveLength(3);
+    expect(companionsOf([], 2)).toEqual([]);
   });
 
   it("每位公主都有任務，題目不重複", () => {

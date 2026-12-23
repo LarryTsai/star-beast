@@ -8,3 +8,12 @@ it("每十顆升一級，並依序得到裝備", () => {
   expect(powerOf(80).worn).toHaveLength(4);
   expect(powerOf(80).nextGear).toBeUndefined();
 });
+
+it("裝備拿齊後繼續升級，身體也慢慢長大，都有上限", () => {
+  expect(powerOf(0)).toMatchObject({ grade: 0, growth: 1, nextGrade: { remaining: 100 } });
+  expect(powerOf(66)).toMatchObject({ grade: 0, growth: 1.06 });
+  expect(powerOf(100)).toMatchObject({ grade: 1, nextGrade: { remaining: 50 } });
+  expect(powerOf(160).grade).toBe(2);
+  expect(powerOf(999)).toMatchObject({ grade: 3, growth: 1.1 });
+  expect(powerOf(999).nextGrade).toBeUndefined();
+});

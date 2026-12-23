@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
   companionOf,
+  companionsOf,
+  ROOM_PRINCESSES,
   dressLine,
   helloLine,
   PRINCESSES,
@@ -28,6 +30,8 @@ export function ClosetScreen({ game, onExit, onQuest }: { game: Game; onExit(): 
   const { princesses, questDays, transactions } = game.snapshot;
   const now = new Date();
   const record = companionOf(princesses);
+  // 最近選的幾位會一起到我的家；首頁只出現前兩位
+  const company = companionsOf(princesses, ROOM_PRINCESSES);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [acting, setActing] = useState<{ move?: PrincessMove; run: number }>({ run: 0 });
   const [line, setLine] = useState<Line>();
@@ -98,7 +102,7 @@ export function ClosetScreen({ game, onExit, onQuest }: { game: Game; onExit(): 
                   <Pressable
                     key={princess.id}
                     accessibilityRole="button"
-                    accessibilityLabel={here ? princess.name : "還沒來的公主"}
+                    accessibilityLabel={here ? `${princess.name}${company.includes(here) ? "，在小星獸家" : ""}` : "還沒來的公主"}
                     accessibilityState={{ disabled: !here, selected: here !== undefined && here === record }}
                     disabled={!here || game.busy}
                     onPress={() => here && void wear(princess.id, here.dressId, helloLine(princess), "wave")}
@@ -116,6 +120,11 @@ export function ClosetScreen({ game, onExit, onQuest }: { game: Game; onExit(): 
                     <T bold center size={0.8}>
                       {here ? princess.name : `★ ${princess.stars}`}
                     </T>
+                    {here && company.includes(here) && (
+                      <View style={styles.home} pointerEvents="none">
+                        <T size={0.9}>🏠</T>
+                      </View>
+                    )}
                   </Pressable>
                 );
               })}
@@ -153,6 +162,17 @@ export function ClosetScreen({ game, onExit, onQuest }: { game: Game; onExit(): 
 }
 
 const styles = StyleSheet.create({
+  home: {
+    position: "absolute",
+    top: 2,
+    right: 2,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#ffffffdd",
+  },
   frame: { flex: 1, gap: 10, minHeight: 0 },
   frameWide: { flexDirection: "row", gap: 16 },
   side: { flex: 1, minHeight: 0, gap: 6 },

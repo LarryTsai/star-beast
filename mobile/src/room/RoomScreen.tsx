@@ -4,16 +4,16 @@ import Animated from "react-native-reanimated";
 import type { ActionId } from "@game/features/creature-system/actions";
 import { petNameOf, VISITORS } from "@game/features/creature-system/creatures";
 import type { GearId } from "@game/features/creature-system/power";
-import { companionOf, princessById } from "@game/features/princesses/princesses";
+import { companionsOf, princessById, ROOM_PRINCESSES } from "@game/features/princesses/princesses";
 import type { Toy } from "@game/features/room/toys";
 import { TRAVEL_MS, VISIT_EVENTS, type VisitEvent } from "@game/features/social-system/visits";
 import type { Game } from "@game/features/star-system/useGame";
 import { pickLine, type Line } from "@game/engine/dialogue-engine/lines";
 import { dateWords, placeWords, type WordPlace } from "@game/features/vocabulary/vocabulary";
-import type { Creature as Form, RoomTheme } from "@game/shared/types/game";
+import type { Creature as Form, PrincessRecord, RoomTheme } from "@game/shared/types/game";
 import { Creature } from "../creature/Creature";
 import { useLively } from "../creature/useLively";
-import { useStroll } from "../creature/useStroll";
+import { useStroll, type Area } from "../creature/useStroll";
 import { MagicShow, SpellTray } from "../magic/Magic";
 import { useMagic } from "../magic/useMagic";
 import { VisitScene } from "../home/VisitScene";
@@ -102,6 +102,43 @@ export function RoomScreen({ game, me, worn, onExit, onCloset }: Props) {
 }
 
 /** 直放時按鈕在房間下面，橫放手機時在右邊 */
+interface RoomPrincessProps {
+  record: PrincessRecord;
+  /** 第幾位，決定一開始站哪裡 */
+  place: number;
+  width: number;
+  area: Area;
+  roomHeight: number;
+  onTalk(line: Line, join?: ActionId): void;
+}
+
+/** 我的家裡的一位公主；每位自己走動，點她就說話 */
+function RoomPrincess({ record, place, width, area, roomHeight, onTalk }: RoomPrincessProps) {
+  const her = usePrincess(record, area, place);
+  return (
+    <Animated.View
+      pointerEvents="box-none"
+      style={[
+        styles.creature,
+        { width, marginLeft: -width / 2, zIndex: Math.round(FEET + (her.walk.y / roomHeight) * 100) },
+        her.walk.style,
+      ]}
+    >
+      <PrincessFigure width={width} princessId={record.princessId} dressId={record.dressId} move={her.move} run={her.run} />
+      <Pressable
+        style={styles.body}
+        accessibilityRole="button"
+        accessibilityLabel={`和${princessById(record.princessId)?.name ?? "公主"}玩`}
+        pressRetentionOffset={200}
+        onPress={() => {
+          const { line, join } = her.talk();
+          onTalk(line, join);
+        }}
+      />
+    </Animated.View>
+  );
+}
+
 function RoomFrame({ room, controls }: { room: ReactNode; controls: ReactNode }) {
   const { shortLandscape } = useLayout();
   return (
@@ -151,12 +188,9 @@ function MyRoom({ game, me, worn, places, nextWord, onFind, onCloset }: RoomProp
     rise: size.height * 0.24,
   });
 
-  const princess = companionOf(princesses);
+  const ladies = companionsOf(princesses, ROOM_PRINCESSES);
   const herWidth = width * 0.82;
-  const her = usePrincess(princess, {
-    reach: Math.max(0, (size.width - herWidth * 0.5) / 2),
-    rise: size.height * 0.24,
-  });
+  const herArea = { reach: Math.max(0, (size.width - herWidth * 0.5) / 2), rise: size.height * 0.24 };
 
   function react(action: ActionId, next: Line) {
     perform(action);
@@ -214,37 +248,23 @@ function MyRoom({ game, me, worn, places, nextWord, onFind, onCloset }: RoomProp
                 />
               </Animated.View>
             )}
-            {width > 0 && princess && (
-              <Animated.View
-                pointerEvents="box-none"
-                style={[
-                  styles.creature,
-                  { width: herWidth, marginLeft: -herWidth / 2, zIndex: Math.round(FEET + (her.walk.y / size.height) * 100) },
-                  her.walk.style,
-                ]}
-              >
-                <PrincessFigure
+            {width > 0 &&
+              ladies.map((record, place) => (
+                <RoomPrincess
+                  key={record.princessId}
+                  record={record}
+                  place={place}
                   width={herWidth}
-                  princessId={princess.princessId}
-                  dressId={princess.dressId}
-                  move={her.move}
-                  run={her.run}
-                />
-                <Pressable
-                  style={styles.body}
-                  accessibilityRole="button"
-                  accessibilityLabel={`和${princessById(princess.princessId)?.name ?? "公主"}玩`}
-                  pressRetentionOffset={200}
-                  onPress={() => {
-                    const { line: said, join } = her.talk();
+                  area={herArea}
+                  roomHeight={size.height}
+                  onTalk={(said, join) => {
                     if (join) perform(join);
                     setLine(said);
                     audio.play("tap");
                     audio.speak(said, true);
                   }}
                 />
-              </Animated.View>
-            )}
+              ))}
           </ToyLayer>
           <MagicShow showing={magic.showing} />
           <Bubble line={line} />
@@ -289,7 +309,7 @@ function MyRoom({ game, me, worn, places, nextWord, onFind, onCloset }: RoomProp
             <Button kind="pink" onPress={onFind} style={styles.place}>
               猜猜看
             </Button>
-            {princess && (
+            {ladies.length > 0 && (
               <Button kind="pink" onPress={onCloset} style={styles.place}>
                 👗 衣櫥
               </Button>

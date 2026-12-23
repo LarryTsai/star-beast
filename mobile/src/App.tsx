@@ -31,12 +31,13 @@ import { PrincessArrival } from "./princess/PrincessArrival";
 import { QuestScreen } from "./princess/QuestScreen";
 import { GiftOpening } from "./room/GiftOpening";
 import { RoomScreen } from "./room/RoomScreen";
-import { festivalMusicOn } from "@game/features/season/seasons";
+import { festivalMusicOn, seasonOn } from "@game/features/season/seasons";
 import { SeasonContext, seasonArtOn } from "./season/seasonArt";
 import { TheaterScreen } from "./theater/TheaterScreen";
 import { StarPanels } from "./stars/StarPanels";
 import { StickerBook } from "./stickers/StickerBook";
 import { StickerOpening } from "./stickers/StickerOpening";
+import { GrowthContext } from "./creature/growth";
 import { Rescue } from "./ui/Rescue";
 import { COLORS } from "./ui/theme";
 import { AudioProvider, Button, Page, ParentGate, T } from "./ui/ui";
@@ -134,6 +135,8 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
   const close = () => setOverlay(undefined);
   const [goHome] = useState(() => () => setView("home"));
   const still = useReducedMotion() || settings.reducedMotion;
+  const { grade, growth } = powerOf(starsCollected(snapshot.transactions));
+  const growing = useMemo(() => ({ grade, growth }), [grade, growth]);
 
   const dressUp = settings.seasonsEnabled && (view === "home" || view === "room");
   const season = dressUp ? seasonArtOn(new Date()) : undefined;
@@ -148,6 +151,8 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
     audio,
     active: view === "home" && !overlay,
     visitsEnabled: settings.socialEventsEnabled,
+    // 有節日客人的圖才會來；看的是今天，不受目前在哪個畫面影響
+    season: settings.seasonsEnabled && seasonArtOn(new Date())?.guest ? seasonOn(new Date()) : undefined,
   });
   const { lastTouch, welcome } = creature;
   useEffect(() => {
@@ -216,6 +221,7 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
 
   return (
     <StillContext.Provider value={still}>
+      <GrowthContext.Provider value={growing}>
       <View style={styles.root} onTouchStart={lastTouch}>
         <SeasonContext.Provider value={season}>
           <Rescue key={view} onBack={goHome}>
@@ -329,6 +335,7 @@ function GameApp({ repository, initial, audio, cloud }: Ready & { audio: AudioEn
           }}
         />
       )}
+      </GrowthContext.Provider>
     </StillContext.Provider>
   );
 }

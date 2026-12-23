@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_LINES } from "../../engine/dialogue-engine/lines";
-import { drawVisit, VISIT_EVENTS, VISIT_GAP_MS, type VisitLog } from "./visits";
+import { callSeasonGuest, drawVisit, SEASON_EVENTS, VISIT_EVENTS, VISIT_GAP_MS, type VisitLog } from "./visits";
 
 const quiet: VisitLog = { lastInteractionAt: 0, lastVisitAt: 0, playedAt: {} };
 const always = () => 0;
@@ -26,6 +26,32 @@ describe("訪客何時出現", () => {
       log.lastVisitAt = now;
     }
     expect(Object.keys(log.playedAt)).toHaveLength(VISIT_EVENTS.length);
+  });
+});
+
+describe("節日客人", () => {
+  it("隨叫隨到，每次換一種活動，聖誕節用聖誕老公公自己的台詞", () => {
+    const first = callSeasonGuest("christmas")!;
+    expect(first.special).toBe(true);
+    expect(first.event.lines.some((l) => l.pool.startsWith("santa"))).toBe(true);
+    for (let i = 0; i < 20; i++) expect(callSeasonGuest("christmas", first.event.id)!.event.id).not.toBe(first.event.id);
+    // 沒有專屬活動的節日，客人照一般朋友的方式玩
+    expect(VISIT_EVENTS).toContain(callSeasonGuest("halloween")!.event);
+  });
+
+  it("節日期間自己來的客人有時是節日客人，平常不會", () => {
+    const quiet: VisitLog = { lastInteractionAt: 0, lastVisitAt: 0, playedAt: {} };
+    const now = VISIT_GAP_MS;
+    expect(drawVisit(quiet, now, () => 0)?.special).toBeUndefined();
+    expect(drawVisit(quiet, now, () => 0, "christmas")?.special).toBe(true);
+    expect(drawVisit(quiet, now, () => 0.5, "christmas")?.special).toBeUndefined();
+  });
+
+  it("聖誕活動也符合長度和台詞時間的規定", () => {
+    for (const { durationMs, lines } of SEASON_EVENTS.christmas!) {
+      expect(durationMs).toBeLessThanOrEqual(15_000);
+      expect(lines.every((l) => l.atMs < durationMs - 2000)).toBe(true);
+    }
   });
 });
 

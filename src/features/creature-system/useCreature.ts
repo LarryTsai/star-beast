@@ -3,7 +3,8 @@ import type { AudioEngine } from "../../engine/audio-engine/effects";
 import { finish, moodOf, pickAmbient, request, RESTING, start, type Behavior } from "../../engine/behavior-engine/behavior";
 import { pickLine, type Line, type LinePool } from "../../engine/dialogue-engine/lines";
 import type { CreatureAttribute } from "../../shared/types/game";
-import { drawVisit, VISIT_CHECK_MS, VISIT_GAP_MS, type Visit, type VisitLog } from "../social-system/visits";
+import type { SeasonId } from "../season/seasons";
+import { callSeasonGuest, drawVisit, VISIT_CHECK_MS, VISIT_GAP_MS, type Visit, type VisitLog } from "../social-system/visits";
 import type { StarNews } from "../star-system/useGame";
 import type { Spell } from "./spells";
 import { actionSpec, TOUCH_ACTIONS, type ActionId, type TouchPart } from "./actions";
@@ -29,6 +30,8 @@ export interface CreatureOptions {
   /** 首頁在最上層時才自己活動；離開首頁或開啟對話框時安靜等待 */
   active: boolean;
   visitsEnabled: boolean;
+  /** 節日期間有節日客人來玩 */
+  season?: SeasonId;
 }
 
 export interface CreatureControl {
@@ -52,10 +55,12 @@ export interface CreatureControl {
   onSaveFailed(): void;
   beginEvolution(): void;
   endEvolution(evolved: boolean): void;
+  /** 叫節日客人馬上來玩；正在忙時回傳 false */
+  callGuest(): boolean;
 }
 
 export function useCreature(options: CreatureOptions): CreatureControl {
-  const { attribute, audio, active, visitsEnabled } = options;
+  const { attribute, audio, active, visitsEnabled, season } = options;
   const [behavior, setBehavior] = useState(RESTING);
   const [speech, setSpeech] = useState<Speech>(() => ({ who: "host", line: pickLine("greeting") }));
   const [visit, setVisit] = useState<Visit>();
@@ -97,6 +102,17 @@ export function useCreature(options: CreatureOptions): CreatureControl {
   }, [say]);
 
   const visiting = behavior.action === "visit";
+  const welcomeGuest = useCallback(
+    (arrival: Visit) => {
+      const now = performance.now();
+      visitLog.current!.playedAt[arrival.event.id] = now;
+      visitLog.current!.lastVisitAt = now;
+      setVisit(arrival);
+      play("visit");
+      audio.play("visitor");
+    },
+    [audio, play],
+  );
   // 精靈大半時間都在動，客人先在門外等，牠一停下來就進門
   const arriving = useRef<Visit>(undefined);
 
@@ -117,11 +133,7 @@ export function useCreature(options: CreatureOptions): CreatureControl {
         const arrival = arriving.current;
         if (arrival) {
           arriving.current = undefined;
-          visitLog.current!.playedAt[arrival.event.id] = now;
-          visitLog.current!.lastVisitAt = now;
-          setVisit(arrival);
-          play("visit");
-          audio.play("visitor");
+          welcomeGuest(arrival);
           return;
         }
         const mood = moodOf(now - visitLog.current!.lastInteractionAt, now - lastStarAt.current);
@@ -137,19 +149,19 @@ export function useCreature(options: CreatureOptions): CreatureControl {
       min + Math.random() * (max - min),
     );
     return () => clearInterval(timer);
-  }, [behavior, visit, attribute, active, audio, play, say]);
+  }, [behavior, visit, attribute, active, play, say, welcomeGuest]);
 
   // 閒置一陣子後，偶爾有訪客
   useEffect(() => {
     if (!active || !visitsEnabled || visiting) return;
     const timer = setInterval(() => {
-      arriving.current ??= drawVisit(visitLog.current!, performance.now());
+      arriving.current ??= drawVisit(visitLog.current!, performance.now(), Math.random, season);
     }, VISIT_CHECK_MS);
     return () => {
       clearInterval(timer);
       arriving.current = undefined;
     };
-  }, [active, visitsEnabled, visiting]);
+  }, [active, visitsEnabled, visiting, season]);
 
   // 訪客在場時依序說話；被星星或進化打斷時，未說的台詞一併取消
   useEffect(() => {
@@ -189,6 +201,14 @@ export function useCreature(options: CreatureOptions): CreatureControl {
       setBehavior((current) => request(current, action));
       audio.play("addStar");
       sayLine(line, true);
+      return true;
+    },
+    callGuest() {
+      if (!season || visiting || behavior.action === "evolve") return false;
+      const arrival = callSeasonGuest(season, visit?.event.id);
+      if (!arrival) return false;
+      arriving.current = undefined;
+      welcomeGuest(arrival);
       return true;
     },
     stroll() {

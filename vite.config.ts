@@ -1,4 +1,6 @@
+/// <reference types="vitest/config" />
 import react from "@vitejs/plugin-react";
+import { configDefaults } from "vitest/config";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -35,4 +37,6 @@ export default defineConfig({
   ],
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
+  // 其他工作階段的 worktree 放在 .claude 底下，不要一起跑它們的測試
+  test: { exclude: [...configDefaults.exclude, ".claude/**"] },
 });

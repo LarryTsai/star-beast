@@ -29,8 +29,8 @@ type Props = Pick<CreatureControl, "behavior" | "speech" | "visit" | "touch" | "
   /** 還沒取名時為空字串 */
   petName: string;
   onRename(): void;
-  /** 跟在身邊的公主 */
-  princess?: PrincessRecord;
+  /** 跟在身邊的公主，最多兩位 */
+  princesses: readonly PrincessRecord[];
   /** 房間背景與玩具 */
   backdrop: ReactNode;
   /** 疊在精靈上面的按鈕 */
@@ -63,7 +63,7 @@ export function Stage({
   touch,
   stroll,
   join,
-  princess,
+  princesses,
 }: Props) {
   const audio = useAudio();
   const still = useStill();
@@ -89,23 +89,36 @@ export function Stage({
 
   // 公主比精靈小一點；有朋友來玩時先讓出舞台
   const herWidth = alone * 0.78;
-  const her = usePrincess(visit ? undefined : princess, { ...area, reach: Math.max(0, (size.width - herWidth * 0.5) / 2) });
+  const herArea = { ...area, reach: Math.max(0, (size.width - herWidth * 0.5) / 2) };
+  // hook 的數量要固定，所以兩位分開呼叫
+  const first = visit ? undefined : princesses[0];
+  const second = visit ? undefined : princesses[1];
+  const herFirst = usePrincess(first, herArea, 0);
+  const herSecond = usePrincess(second, herArea, 1);
+  const ladies = [
+    first && { record: first, her: herFirst },
+    second && { record: second, her: herSecond },
+  ].filter((lady) => lady !== undefined);
   const [said, setSaid] = useState<Line>();
+  /** 剛說話的是第幾位公主，對話泡泡往她那邊靠 */
+  const [speaker, setSpeaker] = useState(0);
   useEffect(() => {
     if (!said) return;
     const timer = setTimeout(() => setSaid(undefined), SAID_MS);
     return () => clearTimeout(timer);
   }, [said]);
 
-  /** 有沒有點到公主；她站在精靈後面時，重疊的地方算精靈 */
-  function onPrincess(x: number, y: number, creatureTouched: boolean) {
-    if (!princess || visit) return false;
-    const spot = her.walk.now();
-    if (creatureTouched && spot.y < walk.now().y) return false;
-    const width = herWidth * spot.scale;
-    const height = width / ratio;
-    const bottom = size.height - 10 + spot.y;
-    return Math.abs(x - size.width / 2 - spot.x) < width * 0.24 && y > bottom - height && y < bottom + 8;
+  /** 點到哪一位公主；站在前面的優先，她站在精靈後面時，重疊的地方算精靈 */
+  function touchedPrincess(x: number, y: number, creatureTouched: boolean) {
+    const touched = ladies.filter(({ her }) => {
+      const spot = her.walk.now();
+      if (creatureTouched && spot.y < walk.now().y) return false;
+      const width = herWidth * spot.scale;
+      const height = width / ratio;
+      const bottom = size.height - 10 + spot.y;
+      return Math.abs(x - size.width / 2 - spot.x) < width * 0.24 && y > bottom - height && y < bottom + 8;
+    });
+    return touched.sort((a, b) => b.her.walk.now().y - a.her.walk.now().y)[0];
   }
 
   function release() {
@@ -124,9 +137,11 @@ export function Stage({
     const zone = ZONES.find(([, zx, zy, w, h]) => x >= zx && x <= zx + w && y >= zy && y <= zy + h);
     // 訪客在場時不分部位，整個畫面都能摸
     const part = visit ? "body" : zone?.[0];
-    if (onPrincess(locationX, locationY, part !== undefined && x >= CORE.left && x <= CORE.right)) {
-      const { line, join: together } = her.talk();
+    const lady = touchedPrincess(locationX, locationY, part !== undefined && x >= CORE.left && x <= CORE.right);
+    if (lady) {
+      const { line, join: together } = lady.her.talk();
       setSaid(line);
+      setSpeaker(ladies.indexOf(lady));
       audio.play("tap");
       audio.speak(line, true);
       if (together) join(together);
@@ -173,25 +188,28 @@ export function Stage({
         onResponderTerminate={release}
       >
         <View style={styles.floor}>
-          {princess && !visit && alone > 0 && (
-            <Animated.View
-              style={[styles.princess, { width: herWidth, marginLeft: -herWidth / 2, zIndex: depthOf(her.walk.y) }, her.walk.style]}
-            >
-              <PrincessFigure
-                width={herWidth}
-                princessId={princess.princessId}
-                dressId={princess.dressId}
-                move={her.move}
-                run={her.run}
-              />
-            </Animated.View>
-          )}
+          {alone > 0 &&
+            ladies.map(({ record, her }) => (
+              <Animated.View
+                key={record.princessId}
+                style={[styles.princess, { width: herWidth, marginLeft: -herWidth / 2, zIndex: depthOf(her.walk.y) }, her.walk.style]}
+              >
+                <PrincessFigure
+                  width={herWidth}
+                  princessId={record.princessId}
+                  dressId={record.dressId}
+                  move={her.move}
+                  run={her.run}
+                />
+              </Animated.View>
+            ))}
           {visit ? (
             <VisitScene
               width={together}
               event={visit.event}
               host={{ attribute, worn: power.worn }}
               guest={{ attribute: visit.visitor.attribute }}
+              special={visit.special}
             />
           ) : (
             alone > 0 && (
@@ -246,7 +264,7 @@ export function Stage({
             said && styles.princessSays,
             visit && { alignSelf: speech.who === "host" ? "flex-start" : "flex-end" },
             // 跟著精靈靠過去一點，又不會超出畫面
-            !visit && { transform: [{ translateX: (said ? her.walk.x : walk.x) * 0.25 }] },
+            !visit && { transform: [{ translateX: (said ? (ladies[speaker]?.her.walk.x ?? 0) : walk.x) * 0.25 }] },
           ]}
         >
           <T bold live center size={shortLandscape ? 1 : 1.15} color={COLORS.ink}>

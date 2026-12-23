@@ -158,8 +158,10 @@ it("公主一天來一位，來了才能換她帶來的洋裝", async () => {
   expect(await repo.welcomePrincess("cinderella")).toBe(true);
   expect(await repo.dressPrincess("snow-white", "gold")).toBe(true);
 
-  // 昨天的星星不算今天的好表現
-  now = new Date();
+  // 昨天的星星不算今天的好表現；用固定日期，測試才不會隔天就失敗
+  now = new Date(2026, 11, 17, 18);
+  expect(await repo.finishQuest("cinderella")).toBe(false);
+  await repo.changeStars({ amount: 3, actor: "PARENT" });
   expect(await repo.finishQuest("rapunzel")).toBe(false);
   expect(await repo.finishQuest("cinderella")).toBe(true);
   expect(await repo.finishQuest("snow-white")).toBe(false);

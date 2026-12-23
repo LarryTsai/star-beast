@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { insideRoom, nextToy, TOYS, waitingToys } from "./toys";
+import { insideRoom, newestToys, nextToy, TOYS, waitingToys } from "./toys";
 
 it("星星夠了才出現，打開後不再出現", () => {
   expect(waitingToys(2, [])).toEqual([]);
@@ -20,3 +20,9 @@ it("目錄由少到多、由小到大，代號不重複", () => {
 });
 
 it("拖到房間外會被拉回來", () => expect(insideRoom(-50, 300)).toEqual({ x: 5, y: 100 }));
+
+it("首頁只擺最近拿到的三個", () => {
+  const room = ["ball", "balloon", "blocks", "teddy"].map((toyId, i) => ({ toyId, x: 1, y: 1, openedAt: `2026-01-0${i + 1}T00:00:00Z` }));
+  expect(newestToys(room).map((item) => item.toyId)).toEqual(["teddy", "blocks", "balloon"]);
+  expect(newestToys(room.slice(0, 2))).toHaveLength(2);
+});

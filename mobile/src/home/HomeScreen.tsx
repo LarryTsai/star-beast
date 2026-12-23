@@ -5,9 +5,9 @@ import { creatureById } from "@game/features/creature-system/creatures";
 import { powerOf } from "@game/features/creature-system/power";
 import type { CreatureControl } from "@game/features/creature-system/useCreature";
 import { pendingEvolution } from "@game/features/evolution-system/evolutionRules";
-import { companionOf, princessProgress, type Princess } from "@game/features/princesses/princesses";
+import { companionOf, companionsOf, HOME_PRINCESSES, princessProgress, type Princess } from "@game/features/princesses/princesses";
 import { questStatus } from "@game/features/princesses/quests";
-import { nextToy, TOYS, waitingToys, type Toy } from "@game/features/room/toys";
+import { newestToys, nextToy, TOYS, waitingToys, type Toy } from "@game/features/room/toys";
 import { giftProgress, starsCollected, starsCollectedToday } from "@game/features/star-collection/collection";
 import { childStarsLeft, nextMilestone } from "@game/features/star-system/starRules";
 import { stickerProgress } from "@game/features/stickers/stickers";
@@ -20,6 +20,9 @@ import { Door } from "../princess/Door";
 import { GiftBox } from "../room/GiftBox";
 import { ToyLayer } from "../room/ToyLayer";
 import { StarPanels } from "../stars/StarPanels";
+import { seasonOn } from "@game/features/season/seasons";
+import { useSeason } from "../season/seasonArt";
+import { Snowfall } from "../season/Snowfall";
 import { StickerPackFigure } from "../stickers/StickerFigure";
 import type { RoomItem } from "@game/shared/types/game";
 import { HomeScenery, StarIcon } from "../ui/Scenery";
@@ -72,6 +75,9 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
     companion !== undefined &&
     questStatus(snapshot.questDays, starsCollectedToday(snapshot.transactions, now), now).state === "ready";
   const magic = useMagic(form.attribute);
+  // 節日客人的圖有了才顯示叫客人的按鈕；聖誕節還會下雪
+  const holiday = useSeason()?.guest ? seasonOn(now) : undefined;
+  const guestCall = settings.socialEventsEnabled ? holiday && GUEST_CALLS[holiday] : undefined;
   const [choosing, setChoosing] = useState(false);
   const left = childStarsLeft(snapshot, new Date());
   const starIcon = useRef<ComponentRef<typeof View>>(null);
@@ -104,13 +110,28 @@ export function HomeScreen({ game, creature, onOpen, onGo, onStickerBook }: Prop
       power={powerOf(collected)}
       petName={settings.petName}
       onRename={() => onOpen({ kind: "name" })}
-      princess={companion}
-      backdrop={<ToyLayer items={snapshot.room.map(onGrass)} />}
+      princesses={companionsOf(snapshot.princesses, HOME_PRINCESSES)}
+      backdrop={<ToyLayer items={newestToys(snapshot.room).map(onGrass)} />}
     >
       <Button kind="primary" onPress={() => onGo("room")} style={styles.homeGate}>
         我的家
       </Button>
+      {holiday === "christmas" && <Snowfall />}
       <MagicShow showing={magic.showing} />
+      {guestCall && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={guestCall.label}
+          style={({ pressed }) => [styles.guestCall, pressed && { transform: [{ scale: 0.94 }] }]}
+          onPress={() => {
+            if (creature.callGuest()) audio.play("button");
+          }}
+        >
+          <Animated.View style={still ? undefined : play(GIFT_HOP)}>
+            <T size={2.2}>{guestCall.emoji}</T>
+          </Animated.View>
+        </Pressable>
+      )}
       <Button
         kind="pink"
         selected={choosing}
@@ -333,6 +354,11 @@ const STAGE_FLOOR = 10;
 /** 房間的地板從 62% 高開始，首頁的草地比較矮；地上的玩具依前後順序縮進草地裡，才不會浮在天空 */
 const ROOM_FLOOR = 62;
 const GRASS = 88;
+const GUEST_CALLS: Record<string, { emoji: string; label: string }> = {
+  christmas: { emoji: "🎅", label: "叫聖誕老公公來玩" },
+  halloween: { emoji: "🧙", label: "叫小女巫來玩" },
+};
+
 const onGrass = (item: RoomItem): RoomItem =>
   item.y < ROOM_FLOOR
     ? item
@@ -454,6 +480,19 @@ const styles = StyleSheet.create({
   homeGate: { position: "absolute", top: 10, right: 10, borderColor: "#fff" },
   wand: { position: "absolute", right: 8, bottom: 8, minHeight: 58, paddingVertical: 2, paddingHorizontal: 10, borderRadius: 20, borderColor: "#fff" },
   giftDrop: { position: "absolute", left: 8, bottom: 8, padding: 6 },
+  guestCall: {
+    position: "absolute",
+    right: 8,
+    bottom: 76,
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#ffffffdd",
+    borderWidth: 3,
+    borderColor: "#e84a5f",
+  },
   giftCount: { position: "absolute", top: 0, right: 0, minWidth: 28, alignItems: "center", paddingHorizontal: 6, borderRadius: 14, backgroundColor: "#e5386d" },
   split: { flex: 1, flexDirection: "row", gap: 20, minHeight: 0 },
   side: { justifyContent: "space-between", gap: 8 },

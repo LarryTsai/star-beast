@@ -28,6 +28,12 @@ export const TOYS: readonly Toy[] = [
   { id: "castle", name: "大城堡", stars: 120, x: 85, y: 67, size: 37 },
 ];
 
+/** 首頁草地只擺最近拿到的幾個，其他的在「我的家」 */
+export const HOME_TOYS = 3;
+
+export const newestToys = (room: RoomItem[], count = HOME_TOYS): RoomItem[] =>
+  [...room].sort((a, b) => b.openedAt.localeCompare(a.openedAt)).slice(0, count);
+
 export const toyById = (id: string): Toy | undefined => TOYS.find((toy) => toy.id === id);
 
 /** 星星已經夠、還沒打開的玩具 */

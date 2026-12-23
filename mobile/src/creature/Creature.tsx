@@ -6,6 +6,7 @@ import type { GearId } from "@game/features/creature-system/power";
 import type { CreatureAttribute } from "@game/shared/types/game";
 import { useSeason } from "../season/seasonArt";
 import { Gear } from "./Gear";
+import { useGrowth } from "./growth";
 import { artFor } from "./creatureArt";
 import { LayeredCreature } from "./LayeredCreature";
 import { LAYERED_MOVES } from "./moves";
@@ -45,12 +46,19 @@ export const Creature = memo(function Creature({
 }: Props) {
   const gear = <Gear worn={worn} />;
   const season = useSeason();
+  // 會穿裝備的只有孩子自己的小星獸，朋友維持原本大小
+  const { growth } = useGrowth();
+  const scale = worn.length > 0 ? growth : 1;
   // 節日配件照三隻星獸的頭型畫的，來玩的朋友頭型不同，不戴
   const outfit = attribute === "FOREST" || attribute === "WATER" ? undefined : season?.outfit;
   return (
     <View
       pointerEvents="none"
-      style={[{ width, height: (width * CANVAS.height) / CANVAS.width }, style]}
+      style={[
+        { width, height: (width * CANVAS.height) / CANVAS.width },
+        scale !== 1 && { transform: [{ scale }], transformOrigin: "50% 100%" },
+        style,
+      ]}
     >
       <Shadow />
       {/* 換型態時換一份元件，圖片載入狀態從頭算 */}

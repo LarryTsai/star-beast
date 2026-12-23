@@ -43,6 +43,12 @@ const TEXTS = {
   giftSpell: ["咕嚕咕嚕碰！打開！"],
   findAgain: ["差一點點！再找找看！", "沒關係，再試一次！"],
   findDone: ["哇！你全部都找到了！好厲害！"],
+  // 聖誕老公公來玩時說的話
+  santaHello: ["呵呵呵！聖誕快樂！", "呵呵呵！我是聖誕老公公！", "我坐著麋鹿雪橇來找你囉！"],
+  santaDance: ["呵呵呵！一起跳聖誕舞！", "叮叮噹，叮叮噹！一起搖一搖！"],
+  santaGift: ["你今天好乖，送你一個禮物！", "這是給你的聖誕禮物！"],
+  santaThanks: ["哇！謝謝聖誕老公公！", "聖誕快樂！我好開心！"],
+  santaRest: ["呵呵呵！送了好多禮物，休息一下！"],
 } as const;
 
 export type LinePool = keyof typeof TEXTS;

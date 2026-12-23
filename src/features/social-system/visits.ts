@@ -1,6 +1,7 @@
 import { pickWeighted } from "../../engine/event-engine/pickWeighted";
 import type { LinePool } from "../../engine/dialogue-engine/lines";
 import type { Creature } from "../../shared/types/game";
+import type { SeasonId } from "../season/seasons";
 import type { ActionId } from "../creature-system/actions";
 import { VISITORS } from "../creature-system/creatures";
 
@@ -16,7 +17,7 @@ export interface VisitEvent {
   name: string;
   hostAction: ActionId;
   visitorAction: ActionId;
-  prop?: "ball" | "star";
+  prop?: "ball" | "star" | "present";
   lines: VisitLine[];
   durationMs: number;
   cooldownMs: number;
@@ -26,6 +27,8 @@ export interface VisitEvent {
 export interface Visit {
   visitor: Creature;
   event: VisitEvent;
+  /** 節日客人，例如聖誕老公公 */
+  special?: boolean;
 }
 
 /** 進場與離場各佔的時間，包含在 durationMs 內 */
@@ -104,6 +107,69 @@ export const VISIT_EVENTS: readonly VisitEvent[] = [
   },
 ];
 
+/** 節日客人專屬的活動；沒有列出的節日，客人照一般朋友的方式玩 */
+export const SEASON_EVENTS: Partial<Record<SeasonId, readonly VisitEvent[]>> = {
+  christmas: [
+    {
+      ...common,
+      id: "santa-hello",
+      name: "聖誕快樂",
+      hostAction: "feetJump",
+      visitorAction: "celebrate",
+      lines: [
+        { who: "visitor", pool: "santaHello", atMs: 1200 },
+        { who: "host", pool: "santaThanks", atMs: 4600 },
+      ],
+    },
+    {
+      ...common,
+      id: "santa-dance",
+      name: "聖誕舞",
+      durationMs: 11_000,
+      hostAction: "dance",
+      visitorAction: "dance",
+      lines: [
+        { who: "visitor", pool: "santaDance", atMs: 1200 },
+        { who: "host", pool: "happy", atMs: 5400 },
+      ],
+    },
+    {
+      ...common,
+      id: "santa-gift",
+      name: "送禮物",
+      durationMs: 10_000,
+      hostAction: "celebrate",
+      visitorAction: "bodyTickle",
+      prop: "present",
+      lines: [
+        { who: "visitor", pool: "santaGift", atMs: 1200 },
+        { who: "host", pool: "santaThanks", atMs: 5600 },
+      ],
+    },
+    {
+      ...common,
+      id: "santa-rest",
+      name: "休息",
+      durationMs: 12_000,
+      hostAction: "nap",
+      visitorAction: "nap",
+      lines: [{ who: "visitor", pool: "santaRest", atMs: 1400 }],
+    },
+  ],
+};
+
+/** 節日期間，來串門子的有多少機會是節日客人 */
+const SEASON_GUEST_CHANCE = 0.6;
+
+/** 叫節日客人來玩；選和上次不同的活動 */
+export function callSeasonGuest(season: SeasonId, last?: string, random: () => number = Math.random): Visit | undefined {
+  const events = SEASON_EVENTS[season] ?? VISIT_EVENTS;
+  const fresh = events.filter((e) => e.id !== last);
+  const event = pickWeighted(fresh.length > 0 ? fresh : events, (e) => e.weight, random);
+  const visitor = VISITORS[0];
+  return event && visitor && { event, visitor, special: true };
+}
+
 /** 沒有人操作多久後，才可能有訪客 */
 export const IDLE_BEFORE_VISIT_MS = 20_000;
 export const VISIT_GAP_MS = 2 * 60_000;
@@ -122,10 +188,17 @@ export function drawVisit(
   log: VisitLog,
   now: number,
   random: () => number = Math.random,
+  /** 節日期間有節日客人 */
+  season?: SeasonId,
 ): Visit | undefined {
   if (now - log.lastInteractionAt < IDLE_BEFORE_VISIT_MS) return undefined;
   if (now - log.lastVisitAt < VISIT_GAP_MS) return undefined;
   if (random() >= VISIT_CHANCE) return undefined;
+  if (season && random() < SEASON_GUEST_CHANCE) {
+    const special = callSeasonGuest(season, undefined, random);
+    const playedAt = special && log.playedAt[special.event.id];
+    if (special && (playedAt === undefined || now - playedAt >= special.event.cooldownMs)) return special;
+  }
   const ready = VISIT_EVENTS.filter((event) => {
     const playedAt = log.playedAt[event.id];
     return playedAt === undefined || now - playedAt >= event.cooldownMs;

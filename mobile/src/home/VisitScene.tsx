@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { css } from "react-native-reanimated";
 import type { ActionId } from "@game/features/creature-system/actions";
@@ -26,6 +26,8 @@ interface Props {
   guest: Guest;
   /** 客人已經在場，不播進場與離場 */
   stay?: boolean;
+  /** 節日客人，例如聖誕老公公 */
+  special?: boolean;
 }
 
 const still = [{ translateX: "0%" }, { scale: 1 }] as const;
@@ -61,16 +63,11 @@ const GIVE = css.keyframes({
   "100%": give(-80, 10, 0.2, 360, 0),
 });
 
-/** 節日期間，來串門子的有多少機會是節日客人 */
-const SEASON_GUEST_CHANCE = 0.6;
-
-export function VisitScene({ width, event, host, guest, stay }: Props) {
+export function VisitScene({ width, event, host, guest, stay, special }: Props) {
   // 有精靈來家裡玩時換成串門子的音樂；去朋友家時由朋友家的場景決定
   const audio = useAudio();
   useEffect(() => (stay ? undefined : audio.music("visit")), [audio, stay]);
   const season = useSeason();
-  // 每次串門子都是新的一份元件，所以整段過程都是同一位客人
-  const [special] = useState(() => !stay && Math.random() < SEASON_GUEST_CHANCE);
   const seasonGuest = special ? season?.guest : undefined;
   const calm = useStill();
   const half = width / 2;
@@ -111,6 +108,23 @@ export function VisitScene({ width, event, host, guest, stay }: Props) {
           ]}
         />
       )}
+      {moving && event.prop === "present" && (
+        <Animated.Text
+          style={[
+            styles.prop,
+            styles.present,
+            {
+              animationName: GIVE,
+              animationDuration: event.durationMs * 0.6,
+              animationDelay: travel,
+              animationTimingFunction: "ease-in-out",
+              animationFillMode: "both",
+            },
+          ]}
+        >
+          🎁
+        </Animated.Text>
+      )}
       {moving && event.prop === "star" && (
         <Animated.Text
           style={[
@@ -138,4 +152,5 @@ const styles = StyleSheet.create({
   prop: { position: "absolute", left: "50%", bottom: "42%", width: 40, marginLeft: -20 },
   ball: { height: 34, width: 34, marginLeft: -17, borderRadius: 17, borderWidth: 5, borderColor: "#ffc2d4", backgroundColor: "#ff7fa6" },
   star: { color: COLORS.star, fontSize: 38, lineHeight: 44, textAlign: "center" },
+  present: { fontSize: 34, lineHeight: 42, textAlign: "center" },
 });

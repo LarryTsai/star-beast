@@ -22,6 +22,9 @@ from scipy.signal import resample
 VOICE = "af_heart"
 # 公主用另一個聲音，聽得出來是誰在說話
 PRINCESS_VOICE = "af_bella"
+# 聖誕老公公用低沉的男聲，不調高音調；santaThanks 是小星獸回話，用小星獸的聲音
+SANTA_VOICE = "am_santa"
+SANTA_LINES = ("santaHello-", "santaDance-", "santaGift-", "santaRest-")
 # 先放慢再加快播放：音調提高約 12%，語速維持原本
 PITCH = 1.12
 SPEED = 0.9
@@ -72,14 +75,16 @@ for line_id, text in lines.items():
     if missing_only and (out / f"{line_id}.mp3").exists():
         continue
     speed = WORD_SPEED if line_id.startswith(("word-", "find-", "quest-ask-")) else SPEED
-    voice = PRINCESS_VOICE if line_id.startswith(("princess-", "dress-", "quest-")) else VOICE
+    santa = line_id.startswith(SANTA_LINES)
+    voice = SANTA_VOICE if santa else PRINCESS_VOICE if line_id.startswith(("princess-", "dress-", "quest-")) else VOICE
     samples, rate = tts.create(text, voice=voice, speed=speed, lang="en-us")
     audio = np.asarray(samples, dtype=np.float64)
     # 去掉前後空白，留 30 毫秒避免切到字
     loud = np.flatnonzero(np.abs(audio) > 0.01)
     pad = int(rate * 0.03)
     audio = audio[max(loud[0] - pad, 0) : loud[-1] + pad]
-    audio = resample(audio, int(len(audio) / PITCH))
+    if not santa:
+        audio = resample(audio, int(len(audio) / PITCH))
     # 每句音量一致，峰值不超過 0.9
     audio *= min(TARGET_RMS / np.sqrt(np.mean(audio**2)), 0.9 / np.abs(audio).max())
     fade = int(rate * 0.01)
