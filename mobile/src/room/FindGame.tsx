@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { actionSpec, type ActionId } from "@game/features/creature-system/actions";
 import type { GearId } from "@game/features/creature-system/power";
 import { makeGame, type Question } from "@game/features/vocabulary/findGame";
+import { makeMathGame, MATH_TOPIC } from "@game/features/vocabulary/mathGame";
 import { TOPICS, topicThings, type Topic } from "@game/features/vocabulary/topics";
 import { pickLine } from "@game/engine/dialogue-engine/lines";
 import type { Creature as Form } from "@game/shared/types/game";
@@ -10,12 +11,14 @@ import { Creature } from "../creature/Creature";
 import { COLORS } from "../ui/theme";
 import { Button, T, useAudio } from "../ui/ui";
 import { RoomBackdrop, type Scenery } from "./RoomBackdrop";
+import { MathStoryView } from "./MathStory";
 import { useQuestions } from "./useQuestions";
 import { canShow } from "./WordPicture";
 
 /** 出過的題目先不再出；每個分類分開記，關掉 App 才重新開始 */
 const played = new Map<string, Set<string>>();
 function newGame(topic?: Topic): Question[] {
+  if (topic === MATH_TOPIC) return makeMathGame();
   const id = topic?.id ?? "all";
   if (!played.has(id)) played.set(id, new Set());
   return makeGame(topicThings(topic).filter(canShow), played.get(id));
@@ -49,7 +52,7 @@ const TILE_GAP = 8;
 function TopicPicker({ onPick }: { onPick(topic?: Topic): void }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const audio = useAudio();
-  const tiles: (Topic | undefined)[] = [undefined, ...TOPICS];
+  const tiles: (Topic | undefined)[] = [undefined, ...TOPICS, MATH_TOPIC];
   // 找出能放大最多的欄數
   const layouts = [3, 4, 5, 6, 7].map((columns) => {
     const rows = Math.ceil(tiles.length / columns);
@@ -120,9 +123,12 @@ function Round({ place, me, worn, topic, onChange, onExit, frame }: RoundProps) 
     return () => clearTimeout(rest);
   }, [act]);
 
-  const card = Math.min((size.width - 48) / 3, size.height * 0.34, 190);
+  const story = question?.story;
+  const card = Math.min((size.width - 48) / 3, size.height * (story ? 0.24 : 0.34), 190);
+  // 加減法先演一段故事，放在問句和卡片中間
+  const stage = story ? { width: Math.min(size.width - 24, 520), height: Math.min(size.height * 0.3, 260) } : undefined;
   // 橫放手機時高度不夠，精靈縮到卡片下面剩的空間
-  const creature = Math.min(size.width * 0.62, size.height * 0.42, size.height - card - 110);
+  const creature = Math.min(size.width * 0.62, size.height * 0.42, size.height - card - (stage ? stage.height + 10 : 0) - 110);
   const room = (
     <View
       style={StyleSheet.absoluteFill}
@@ -131,14 +137,17 @@ function Round({ place, me, worn, topic, onChange, onExit, frame }: RoundProps) 
       <RoomBackdrop scenery={place} />
       {size.width > 0 && (
         <>
-          <View pointerEvents="none" style={[styles.creature, { width: creature, marginLeft: -creature / 2 }]}>
-            <Creature width={creature} attribute={me.attribute} action={act.action} run={act.run} worn={worn} />
-          </View>
+          {creature > 40 && (
+            <View pointerEvents="none" style={[styles.creature, { width: creature, marginLeft: -creature / 2 }]}>
+              <Creature width={creature} attribute={me.attribute} action={act.action} run={act.run} worn={worn} />
+            </View>
+          )}
           <View pointerEvents="none" style={styles.bubble}>
             <T bold live center size={1.15} color={COLORS.ink}>
               {line?.text ?? ""}
             </T>
           </View>
+          {story && stage && <MathStoryView key={index} story={story} {...stage} />}
           {cards(card)}
         </>
       )}

@@ -121,5 +121,17 @@
   "quest-ask-kaguya": "Can you help me fly to the moon?",
   "quest-ask-star": "Can you help me put the shapes in the sky?",
   "quest-thanks-1": "Thank you for helping me! This dress is for you!",
-  "quest-thanks-2": "Here is a magic ribbon! See you tomorrow!"
+  "quest-thanks-2": "Here is a magic ribbon! See you tomorrow!",
+  "math-add-apple": "More apples are coming! How many apples now?",
+  "math-take-apple": "Some apples are eaten! How many apples are left?",
+  "math-add-bird": "More birds fly in! How many birds now?",
+  "math-take-bird": "Some birds fly away! How many birds are left?",
+  "math-add-fish": "More fish swim in! How many fish now?",
+  "math-take-fish": "Some fish swim away! How many fish are left?",
+  "math-add-cookie": "Here are more cookies! How many cookies now?",
+  "math-take-cookie": "Some cookies are eaten! How many cookies are left?",
+  "math-add-balloon": "Here come more balloons! How many balloons now?",
+  "math-take-balloon": "Some balloons fly away! How many balloons are left?",
+  "math-add-duck": "More ducks swim in! How many ducks now?",
+  "math-take-duck": "Some ducks swim away! How many ducks are left?"
 }
