@@ -64,6 +64,56 @@ TALL = {
     "belly_color": "gold",
 }
 
+# 第三階段：比例更修長、翅膀很大；兩隻的站姿和肩甲輪廓相同，共用一組切線
+FINAL = {
+    "nose_top": 396,
+    "eye_bottom": 415,
+    "face_top": 300,
+    "eye_box": (325, 330, 540, 405),
+    "mouth_box": (365, 380, 500, 490),
+    "scale": 1.28,
+    "feet": 1070,
+    "head": [(200, 90), (664, 90), (664, 250), (625, 300), (603, 325), (585, 346), (600, 382), (577, 425), (525, 453),
+             (482, 468), (432, 474), (382, 468), (340, 453), (288, 425), (265, 382), (280, 346), (262, 325), (240, 300),
+             (200, 250)],
+    "ear": [(200, 90), (360, 90), (378, 210), (352, 250), (340, 264), (324, 285), (312, 305), (304, 328), (301, 348),
+            (280, 346), (262, 325), (240, 300), (200, 250)],
+    "ear_pivot": (318, 290),
+    # 手臂從肩甲的羽毛下緣開始
+    "arm": [(279, 592), (287, 593), (298, 589), (313, 579), (318, 585), (328, 581), (341, 567), (344, 569), (344, 610),
+            (342, 622), (336, 635), (331, 646), (318, 668), (316, 700), (300, 728), (290, 740), (288, 803), (215, 803),
+            (200, 790), (195, 760), (205, 725), (215, 700), (225, 670), (230, 645), (250, 638), (275, 603)],
+    # 肩甲跟著身體；腰側露出的那片小羽毛也算身體，翅膀拍動時才不會亂跑
+    "body_left": [(340, 440), (317, 462), (317, 467), (320, 471), (308, 478), (313, 483), (304, 487), (291, 495),
+                  (294, 499), (306, 503), (303, 508), (293, 520), (285, 532), (289, 534), (280, 543), (268, 555),
+                  (272, 559), (273, 562), (260, 575), (246, 587), (252, 590), (270, 589), (279, 584), (279, 592),
+                  (344, 600), (344, 610), (342, 622), (336, 635), (331, 646), (330, 656), (340, 657), (338, 668),
+                  (322, 700), (297, 740), (290, 760), (260, 1080)],
+    "neck": 95,
+    "joint": {"wingL": 90, "wingR": 90, "tail": 135, "armL": 35, "armR": 35},
+    "wing_zone": (190, 612, 335),
+    # 各部位只在這些範圍內補色，大幅擺動時補色才不會從旁邊露出來
+    "fill": {
+        "armL": [(270, 540), (350, 540), (350, 625), (270, 625)],
+        "wingL": [(250, 440), (400, 440), (400, 572), (300, 572), (285, 590), (250, 590)],
+        "tail": [(422, 806), (545, 812), (570, 830), (570, 972), (545, 972), (480, 955), (480, 900), (430, 850)],
+    },
+    # 尾巴從右腿後面繞過去，兩腿中間也看得到一小段
+    "tail_shapes": [
+        [(565, 800), (563, 850), (557, 885), (549, 925), (558, 940), (559, 950), (554, 978), (560, 1000), (800, 1000), (800, 780), (680, 780), (655, 814), (600, 814)],
+        [(424, 824), (443, 825), (450, 848), (460, 885), (466, 915), (466, 932), (440, 915), (420, 870), (414, 850)],
+    ],
+    "pivots": {"armL": (312, 590), "armR": (553, 590), "body": (432, 1070), "head": (432, 470),
+               "tail": (470, 870), "wingL": (292, 505), "wingR": (573, 505),
+               "bellyStar": (432, 720), "crown": (432, 270)},
+    "tail_color": "gold",
+    "belly_color": "gold",
+    "wings": True,
+}
+for part in ("arm", "wing"):
+    FINAL["fill"][part + "R"] = [(865 - x, y) for x, y in FINAL["fill"][part + "L"]]
+FINAL["body"] = FINAL["body_left"] + [(865 - x, y) for x, y in reversed(FINAL["body_left"])]
+
 CHARACTERS = {
     "starter": {
         "base": "v4z0b2v4z0b2v4z0",
@@ -131,6 +181,24 @@ CHARACTERS = {
                  (600, 1055), (264, 1055), (272, 880), (320, 702), (246, 702), (246, 672), (236, 665), (238, 640), (260, 615)],
         "wings": True,
     },
+}
+CHARACTERS["lightning-3"] = {
+    **FINAL,
+    "base": "5cccf124c580d91d",
+    "faces": ["ce9b5b5cf925944b", "c1ffa324fcb56fcc", "daf260d9634b9a06", "5db57353a732aae0"],
+    "crown": ("gold", (330, 198, 535, 338)),
+    "tail_star": (680, 640, 802, 866),
+    "star_pivot": (735, 825),
+    "belly": (395, 656, 475, 772),
+}
+CHARACTERS["starlight-3"] = {
+    **FINAL,
+    "base": "c677ab3af0ce68db",
+    "faces": ["194f3631999f1af1", "978c653cd86c1c5c", "bec189599d3bc9f9", "8320c787562f9b0c"],
+    "crown": ("gold", (360, 188, 505, 316)),
+    "tail_star": (680, 630, 830, 782),
+    "star_pivot": (738, 752),
+    "belly": (395, 686, 475, 765),
 }
 # 依顏色挑出額頭、尾巴和肚子上的裝飾
 COLORS = {
@@ -229,7 +297,10 @@ def slice_character(name, cfg):
     yy, xx = np.mgrid[:H, :W]
     bg, dist = background(img)
     if "ear" in cfg:  # 這兩隻的眼白接近純白，不能當成背景
-        bg &= ~box(275, 405, 590, 520, img.shape[:2])
+        bg &= ~box(*cfg.get("eye_box", (275, 405, 590, 520)), img.shape[:2])
+    if "fill" in cfg:  # 去掉和角色分開的碎點
+        lab, n = nd.label(~bg)
+        bg |= np.isin(lab, 1 + np.flatnonzero(nd.sum(~bg, lab, range(1, n + 1)) < 200))
     fg = ~bg
     # 只有外緣半透明（越接近白色越透明）；內側淺色的毛要維持不透明，部位交界才不會浮出細線
     depth = nd.distance_transform_edt(fg)
@@ -260,6 +331,8 @@ def slice_character(name, cfg):
     ear_l, ear_r = ear_l & head_all, ear_r & head_all
     pivots = dict(PIVOT)
     pivots.update(cfg.get("pivots", {}))
+    if "star_pivot" in cfg:  # 尾巴尖端繞著和尾巴相連的地方擺，才不會分開
+        pivots["tailStar"] = cfg["star_pivot"]
     if "ear_pivot" in cfg:
         x, y = cfg["ear_pivot"]
         pivots.update(earL=(x, y), earR=(865 - x, y))
@@ -268,7 +341,10 @@ def slice_character(name, cfg):
     arm_r = fg & ~head_all & polygon([(865 - x, y) for x, y in arm], size) & ~tip
     tx, ty0, ty1 = cfg.get("tail_zone", (572, 760, H))
     tail = fg & (xx > tx) & (yy > ty0) & (yy < ty1) & ~tip & ~arm_r
-    wing_zone = (yy > 390) & (yy < 705)
+    if "tail_shapes" in cfg:
+        tail = fg & np.any([polygon(t, size) for t in cfg["tail_shapes"]], axis=0) & ~tip & ~arm_r
+    wy0, wy1, wx = cfg.get("wing_zone", (390, 705, 335))
+    wing_zone = (yy > wy0) & (yy < wy1)
     body_zone = polygon(cfg.get("body", BODY), size)
     body = fg & body_zone & ~head_all & ~arm_l & ~arm_r & ~tail
     parts = {
@@ -276,8 +352,8 @@ def slice_character(name, cfg):
         "earL": ear_l & ~crown, "earR": ear_r & ~crown, "head": head_all & ~ear_l & ~ear_r & ~crown, "crown": crown,
     }
     if cfg.get("wings"):
-        parts["wingL"] = fg & wing_zone & (xx < 335) & ~head_all & ~arm_l & ~body
-        parts["wingR"] = fg & wing_zone & (xx > 530) & ~head_all & ~arm_r & ~body & ~tail & ~tip
+        parts["wingL"] = fg & wing_zone & (xx < wx) & ~head_all & ~arm_l & ~body
+        parts["wingR"] = fg & wing_zone & (xx > 865 - wx) & ~head_all & ~arm_r & ~body & ~tail & ~tip
     order = [n for n in ORDER if n in parts]
     owner = np.full((H, W), -1)
     for i, n in enumerate(order):
@@ -318,18 +394,23 @@ def slice_character(name, cfg):
             if n in JOINT:  # 手臂、尾巴、翅膀只補關節附近，轉動時才不會從旁邊露出補色
                 (px, py), radius = pivots[n], cfg.get("joint", {}).get(n, JOINT[n])
                 hidden &= (xx - px) ** 2 + (yy - py) ** 2 < radius**2
+            if n in cfg.get("fill", {}):  # 臉頰後面也不補，歪頭時才不會露出來
+                hidden &= polygon(cfg["fill"][n], size) & ~head_all
             if n == "body" and "neck" in cfg:  # 只補脖子附近，歪頭時才不會從旁邊露出來
                 hidden &= (np.abs(xx - 432) < cfg["neck"]) | (yy > 620)
+            if n == "tail" and "star_pivot" in cfg:
+                hidden |= tip & (dist_to < 22) & (depth > 6)
             if n == "tail" and "tail_under" in cfg:
                 hidden |= cover & (depth > 3) & polygon(cfg["tail_under"], size)
-            far = hidden & (nd.distance_transform_edt(~mask) > 4)
+            far = hidden & (nd.distance_transform_edt(~mask) > (1 if n in cfg.get("fill", {}) else 4))
             rgb[far] = img[sy, sx][far]
             a = np.where(hidden, 1.0, a)
         save(n, rgb, a, pivots[n])
     save("bellyStar", solid, nd.gaussian_filter(belly.astype(float), 0.8), pivots["bellyStar"])
 
     # 表情：只換有改變的眼睛、眉毛和嘴巴，周圍底色校正到和本體一致
-    face_zone = (head_all & ~ear_l & ~ear_r & ~crown & (yy > 320)) | (fg & box(350, 480, 515, 640, img.shape[:2]))
+    face_zone = (head_all & ~ear_l & ~ear_r & ~crown & (yy > cfg.get("face_top", 320))) | (
+        fg & box(*cfg.get("mouth_box", (350, 480, 515, 640)), img.shape[:2]))
     face_zone = nd.binary_erosion(face_zone, iterations=6)
 
     def face(code):

@@ -34,6 +34,22 @@ export const CREATURES: readonly Creature[] = [
     stage: 2,
     from: "starlight-1",
   },
+  {
+    id: "lightning-3",
+    name: "雷帝獸",
+    description: "張開金色翅膀，雷電都聽牠的！",
+    attribute: "LIGHTNING",
+    stage: 3,
+    from: "lightning-2",
+  },
+  {
+    id: "starlight-3",
+    name: "星皇獸",
+    description: "戴著月亮皇冠，守護整片星空！",
+    attribute: "STAR",
+    stage: 3,
+    from: "starlight-2",
+  },
 ];
 
 /** 取過名字就用名字，否則用型態名稱 */

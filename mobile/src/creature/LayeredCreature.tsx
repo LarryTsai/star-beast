@@ -57,6 +57,13 @@ function faceOf(
   return eyes === "happy" ? "faceBlink" : undefined;
 }
 
+/** 翅膀拍動的方式，左、右 */
+const FLAPS = {
+  small: [SWAY.flapLeft, SWAY.flapRight],
+  soft: [SWAY.softFlapLeft, SWAY.softFlapRight],
+  grand: [SWAY.grandFlapLeft, SWAY.grandFlapRight],
+} as const;
+
 const LoadedContext = createContext<() => void>(() => undefined);
 const ArtContext = createContext<CreatureArt | undefined>(undefined);
 
@@ -118,6 +125,7 @@ export function LayeredCreature({ art, outfit, action, run, repeat, gear }: Prop
   const still = useStill();
   const moves = action ? LAYERED_MOVES[action] : {};
   const face = faceOf(action);
+  const flap = FLAPS[art.wings ?? "small"];
   // 帽子取代額頭的星星，張數不變；圍巾多一張
   const layers = Object.keys(art.images).length + (outfit?.neck ? 1 : 0);
 
@@ -147,12 +155,12 @@ export function LayeredCreature({ art, outfit, action, run, repeat, gear }: Prop
           {gear}
           <Joint pivot={pivotOf(art, "body")} move={SWAY.breath}>
             {art.images.wingL && (
-              <Joint pivot={pivotOf(art, "wingL")} move={art.softWings ? SWAY.softFlapLeft : SWAY.flapLeft}>
+              <Joint pivot={pivotOf(art, "wingL")} move={flap[0]}>
                 <Layer name="wingL" />
               </Joint>
             )}
             {art.images.wingR && (
-              <Joint pivot={pivotOf(art, "wingR")} move={art.softWings ? SWAY.softFlapRight : SWAY.flapRight}>
+              <Joint pivot={pivotOf(art, "wingR")} move={flap[1]}>
                 <Layer name="wingR" />
               </Joint>
             )}

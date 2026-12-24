@@ -230,6 +230,9 @@ export const SWAY = {
   /** 星耀獸的大翅膀：往下 6 度，往上只到 2 度 */
   softFlapLeft: motion({ 0: { rotate: -6 }, 100: { rotate: 2 } }, { ms: 900, ...endless }),
   softFlapRight: motion({ 0: { rotate: 6 }, 100: { rotate: -2 } }, { ms: 900, ...endless }),
+  /** 第三階段的大翅膀：慢慢拍，上下各 6 度 */
+  grandFlapLeft: motion({ 0: { rotate: -6 }, 100: { rotate: 6 } }, { ms: 1200, ...endless }),
+  grandFlapRight: motion({ 0: { rotate: 6 }, 100: { rotate: -6 } }, { ms: 1200, ...endless }),
   wingRight: motion({ 0: { rotate: 4 }, 100: { rotate: -7 } }, { ms: 1800, ...endless }),
   cape: motion({ 0: { rotate: -1.5 }, 100: { rotate: 1.5, scaleY: 1.02 } }, { ms: 2100, ...endless }),
 };

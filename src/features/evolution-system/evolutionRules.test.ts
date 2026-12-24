@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROFILE } from "../../shared/constants/defaults";
 import { branchesOf } from "../creature-system/creatures";
-import { chooseBranch } from "./evolutionRules";
+import { chooseBranch, resetBranch } from "./evolutionRules";
 
 const now = new Date(2027, 0, 1);
 
@@ -23,5 +23,24 @@ describe("第二階段進化", () => {
       currentCreatureId: "lightning-2",
       evolutionStage: 2,
     });
+  });
+});
+
+describe("第三階段進化", () => {
+  it("雷霆獸只能變成雷帝獸，星耀獸只能變成星皇獸", () => {
+    expect(branchesOf(3, "lightning-2").map((c) => c.id)).toEqual(["lightning-3"]);
+    expect(branchesOf(3, "starlight-2").map((c) => c.id)).toEqual(["starlight-3"]);
+  });
+
+  it("重新選擇時退回第二階段的樣子", () => {
+    const at = now.toISOString();
+    const evolutions = ["starlight-1", "starlight-2", "starlight-3"].map((chosenCreatureId, i) => ({
+      stage: i + 1,
+      reachedAt: at,
+      chosenCreatureId,
+      chosenAt: at,
+    }));
+    const profile = { ...DEFAULT_PROFILE, currentCreatureId: "starlight-3", evolutionStage: 3 };
+    expect(resetBranch(profile, evolutions)?.profile).toMatchObject({ currentCreatureId: "starlight-2", evolutionStage: 2 });
   });
 });

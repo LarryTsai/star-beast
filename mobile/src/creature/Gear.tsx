@@ -22,8 +22,11 @@ const IMAGES: Record<Piece, ImageSourcePropType> = {
 const boxOf = (piece: Piece) => rig[piece].box as Box;
 const pivotOf = (piece: Piece) => rig[piece].pivot as [number, number];
 
-const Picture = ({ piece }: { piece: Piece }) => (
-  <View style={placeAt(boxOf(piece))}>
+/** 第三階段個子高、肩膀也高，披風往上移並加長，下襬仍在腳邊 */
+const TALL_CAPE = { box: [45, 84, 150, 120] as Box, pivot: [120, 110] as [number, number] };
+
+const Picture = ({ piece, box = boxOf(piece) }: { piece: Piece; box?: Box }) => (
+  <View style={placeAt(box)}>
     <Image source={IMAGES[piece]} fadeDuration={0} accessibilityIgnoresInvertColors resizeMode="stretch" style={styles.fill} />
   </View>
 );
@@ -69,12 +72,14 @@ function Guardians({ count }: { count: number }) {
   );
 }
 
-/** 畫在身體後面，並跟著整體動作移動；由後到前是光環、翅膀、披風、守護星星 */
-export const Gear = memo(function Gear({ worn }: { worn: readonly GearId[] }) {
+/** tall 是第三階段：自己有大翅膀，不再疊光之翅膀。
+ * 畫在身體後面，並跟著整體動作移動；由後到前是光環、翅膀、披風、守護星星 */
+export const Gear = memo(function Gear({ worn, tall = false }: { worn: readonly GearId[]; tall?: boolean }) {
   const { grade } = useGrowth();
   // 升級時光環變大變亮、翅膀以根部為中心放大、星星變多、披風稍微變大
   const [ax, ay] = pivotOf("aura");
   const glow = 70 + grade * 12;
+  const cape = tall ? TALL_CAPE : { box: boxOf("cape"), pivot: pivotOf("cape") };
   return (
     <>
       {worn.includes("aura") && (
@@ -96,6 +101,7 @@ export const Gear = memo(function Gear({ worn }: { worn: readonly GearId[] }) {
         </Joint>
       )}
       {worn.includes("wings") &&
+        !tall &&
         (["wingL", "wingR"] as const).map((piece) => (
           <Joint key={piece} pivot={pivotOf(piece)} move={piece === "wingL" ? SWAY.wingLeft : SWAY.wingRight}>
             <Grown pivot={pivotOf(piece)} scale={1 + grade * 0.12}>
@@ -104,9 +110,9 @@ export const Gear = memo(function Gear({ worn }: { worn: readonly GearId[] }) {
           </Joint>
         ))}
       {worn.includes("cape") && (
-        <Joint pivot={pivotOf("cape")} move={SWAY.cape}>
-          <Grown pivot={pivotOf("cape")} scale={grade >= 2 ? 1.06 : 1}>
-            <Picture piece="cape" />
+        <Joint pivot={cape.pivot} move={SWAY.cape}>
+          <Grown pivot={cape.pivot} scale={grade >= 2 ? 1.06 : 1}>
+            <Picture piece="cape" box={cape.box} />
           </Grown>
         </Joint>
       )}

@@ -5,6 +5,8 @@ import lightningRig from "../../../public/creatures/lightning/rig.json";
 import starlightRig from "../../../public/creatures/starlight/rig.json";
 import lightning2Rig from "../../../public/creatures/lightning-2/rig.json";
 import starlight2Rig from "../../../public/creatures/starlight-2/rig.json";
+import lightning3Rig from "../../../public/creatures/lightning-3/rig.json";
+import starlight3Rig from "../../../public/creatures/starlight-3/rig.json";
 import starterRig from "../../../public/creatures/starter/rig.json";
 import waterRig from "../../../public/creatures/water/rig.json";
 
@@ -35,8 +37,8 @@ export interface Rig {
 export interface CreatureArt {
   images: Record<BaseLayer, ImageSourcePropType> & Partial<Record<"wingL" | "wingR", ImageSourcePropType>>;
   rig: Rig;
-  /** 翅膀比較大，往上只拍一點點，才不會蓋到頭 */
-  softWings?: boolean;
+  /** soft：翅膀比較大，往上只拍一點點，才不會蓋到頭；grand：第三階段的大翅膀，慢慢拍，不再疊光之翅膀 */
+  wings?: "soft" | "grand";
 }
 
 /* Metro 只能打包寫死路徑的 require，所以每個型態各列一次 */
@@ -129,7 +131,7 @@ const LIGHTNING_2: CreatureArt = {
 
 const STARLIGHT_2: CreatureArt = {
   rig: starlight2Rig,
-  softWings: true,
+  wings: "soft",
   images: {
     wingL: require("../../../public/creatures/starlight-2/wingL.webp"),
     wingR: require("../../../public/creatures/starlight-2/wingR.webp"),
@@ -148,6 +150,55 @@ const STARLIGHT_2: CreatureArt = {
     faceSurprised: require("../../../public/creatures/starlight-2/faceSurprised.webp"),
     faceThinking: require("../../../public/creatures/starlight-2/faceThinking.webp"),
     faceYawn: require("../../../public/creatures/starlight-2/faceYawn.webp"),
+  },
+};
+
+/* 第三階段：兩隻都有大翅膀 */
+const LIGHTNING_3: CreatureArt = {
+  rig: lightning3Rig,
+  wings: "grand",
+  images: {
+    wingL: require("../../../public/creatures/lightning-3/wingL.webp"),
+    wingR: require("../../../public/creatures/lightning-3/wingR.webp"),
+    tail: require("../../../public/creatures/lightning-3/tail.webp"),
+    tailStar: require("../../../public/creatures/lightning-3/tailStar.webp"),
+    armL: require("../../../public/creatures/lightning-3/armL.webp"),
+    armR: require("../../../public/creatures/lightning-3/armR.webp"),
+    body: require("../../../public/creatures/lightning-3/body.webp"),
+    bellyStar: require("../../../public/creatures/lightning-3/bellyStar.webp"),
+    earL: require("../../../public/creatures/lightning-3/earL.webp"),
+    earR: require("../../../public/creatures/lightning-3/earR.webp"),
+    head: require("../../../public/creatures/lightning-3/head.webp"),
+    crown: require("../../../public/creatures/lightning-3/crown.webp"),
+    faceBlink: require("../../../public/creatures/lightning-3/faceBlink.webp"),
+    faceLaugh: require("../../../public/creatures/lightning-3/faceLaugh.webp"),
+    faceSurprised: require("../../../public/creatures/lightning-3/faceSurprised.webp"),
+    faceThinking: require("../../../public/creatures/lightning-3/faceThinking.webp"),
+    faceYawn: require("../../../public/creatures/lightning-3/faceYawn.webp"),
+  },
+};
+
+const STARLIGHT_3: CreatureArt = {
+  rig: starlight3Rig,
+  wings: "grand",
+  images: {
+    wingL: require("../../../public/creatures/starlight-3/wingL.webp"),
+    wingR: require("../../../public/creatures/starlight-3/wingR.webp"),
+    tail: require("../../../public/creatures/starlight-3/tail.webp"),
+    tailStar: require("../../../public/creatures/starlight-3/tailStar.webp"),
+    armL: require("../../../public/creatures/starlight-3/armL.webp"),
+    armR: require("../../../public/creatures/starlight-3/armR.webp"),
+    body: require("../../../public/creatures/starlight-3/body.webp"),
+    bellyStar: require("../../../public/creatures/starlight-3/bellyStar.webp"),
+    earL: require("../../../public/creatures/starlight-3/earL.webp"),
+    earR: require("../../../public/creatures/starlight-3/earR.webp"),
+    head: require("../../../public/creatures/starlight-3/head.webp"),
+    crown: require("../../../public/creatures/starlight-3/crown.webp"),
+    faceBlink: require("../../../public/creatures/starlight-3/faceBlink.webp"),
+    faceLaugh: require("../../../public/creatures/starlight-3/faceLaugh.webp"),
+    faceSurprised: require("../../../public/creatures/starlight-3/faceSurprised.webp"),
+    faceThinking: require("../../../public/creatures/starlight-3/faceThinking.webp"),
+    faceYawn: require("../../../public/creatures/starlight-3/faceYawn.webp"),
   },
 };
 
@@ -196,15 +247,18 @@ const WATER: CreatureArt = {
 
 const BY_ATTRIBUTE: Record<CreatureAttribute, CreatureArt> = { LIGHTNING, STAR: STARLIGHT, FOREST, WATER };
 const SECOND_STAGE: Partial<Record<CreatureAttribute, CreatureArt>> = { LIGHTNING: LIGHTNING_2, STAR: STARLIGHT_2 };
+const THIRD_STAGE: Partial<Record<CreatureAttribute, CreatureArt>> = { LIGHTNING: LIGHTNING_3, STAR: STARLIGHT_3 };
 
-/** 沒有屬性是小星獸；還沒有第二階段圖的屬性用第一階段 */
+/** 沒有屬性是小星獸；還沒有後面階段圖的屬性用前一個階段 */
 export function artFor(attribute: CreatureAttribute | undefined, stage = 1): CreatureArt {
   if (!attribute) return STARTER;
-  return (stage >= 2 && SECOND_STAGE[attribute]) || BY_ATTRIBUTE[attribute];
+  return (stage >= 3 && THIRD_STAGE[attribute]) || (stage >= 2 && SECOND_STAGE[attribute]) || BY_ATTRIBUTE[attribute];
 }
 
-/** 第二階段顯示得大一點 */
-export const sizeOfStage = (stage: number) => (stage >= 2 ? 1.15 : 1);
+/** 進化越多次，顯示得越大 */
+export const sizeOfStage = (stage: number) => (stage >= 3 ? 1.25 : stage >= 2 ? 1.15 : 1);
+/** 放大是從腳底往上長，上面要多留這麼多，耳朵才不會蓋到標題 */
+export const headroomOf = (width: number, stage: number) => width * (sizeOfStage(stage) - 1) * 0.6;
 
 /** 原圖畫布換算到 240×220，腳底對齊陰影 */
 const SCALE = 0.15;

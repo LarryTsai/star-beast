@@ -253,7 +253,7 @@ function RuleSettings({ game }: { game: Game }) {
       />
       {next ? (
         <Stepper
-          label="第一次進化需要"
+          label={`第 ${next.stage} 次進化需要`}
           note={
             next.threshold - THRESHOLD.step <= snapshot.stars
               ? "再調低就會馬上達到進化門檻"
@@ -269,7 +269,7 @@ function RuleSettings({ game }: { game: Game }) {
           }
         />
       ) : (
-        <T>第一次進化已達標，門檻不用再調整。更多進化會在之後的版本開放。</T>
+        <T>所有進化都已達標，門檻不用再調整。</T>
       )}
     </Section>
   );

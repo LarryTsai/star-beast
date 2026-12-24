@@ -10,6 +10,10 @@ import { StillContext } from "../motion";
 import { COLORS, useLayout } from "../ui/theme";
 import { Button, Page, T, useAudio } from "../ui/ui";
 
+/** 一欄是一個階段，由左到右越長越大；同一排是同一條進化路線 */
+const STAGES = [...new Set(CREATURES.map((c) => c.stage))].map((stage) => CREATURES.filter((c) => c.stage === stage));
+const GAP = 8;
+
 /** 每隻精靈都能展示的動作，再加上自己的專屬動作 */
 const SHOWCASE: [ActionId, string][] = [
   ["dance", "跳舞"],
@@ -33,36 +37,42 @@ export function EncyclopediaScreen({ snapshot, onExit }: { snapshot: GameSnapsho
   const metAt = unlockedAt.get(creature.id);
   const journey = [...snapshot.unlocked].sort((a, b) => a.unlockedAt.localeCompare(b.unlockedAt));
   const page = tablet ? 860 : 640;
-  const entry = (Math.min(width - 32, page) - 20) / 3;
+
+  // 扣掉頁面留白、欄距和框線
+  const picture = Math.floor((Math.min(width - 48, page) - GAP * (STAGES.length - 1)) / STAGES.length) - 12;
 
   return (
     <Page title="精靈圖鑑" onExit={onExit} maxWidth={page}>
       <View style={styles.collection}>
-        {CREATURES.map((c) => {
-          const known = unlockedAt.has(c.id);
-          return (
-            <Pressable
-              key={c.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: c.id === selected }}
-              accessibilityLabel={known ? c.name : "還沒遇見的精靈"}
-              onPress={() => {
-                audio.play("button");
-                setSelected(c.id);
-              }}
-              style={[styles.entry, { width: entry }, c.id === selected && styles.selected]}
-            >
-              <StillContext.Provider value>
-                <View style={!known && styles.shadow}>
-                  <Creature width={entry - 28} attribute={c.attribute} stage={c.stage} />
-                </View>
-              </StillContext.Provider>
-              <T bold center>
-                {known ? c.name : "？？？"}
-              </T>
-            </Pressable>
-          );
-        })}
+        {STAGES.map((forms) => (
+          <View key={forms[0]!.stage} style={styles.stage}>
+            {forms.map((c) => {
+              const known = unlockedAt.has(c.id);
+              return (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: c.id === selected }}
+                  accessibilityLabel={known ? c.name : "還沒遇見的精靈"}
+                  onPress={() => {
+                    audio.play("button");
+                    setSelected(c.id);
+                  }}
+                  style={[styles.entry, c.id === selected && styles.selected]}
+                >
+                  <StillContext.Provider value>
+                    <View style={!known && styles.shadow}>
+                      <Creature width={picture} attribute={c.attribute} stage={c.stage} />
+                    </View>
+                  </StillContext.Provider>
+                  <T bold center>
+                    {known ? c.name : "？？？"}
+                  </T>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
       </View>
 
       {metAt ? (
@@ -177,8 +187,9 @@ function Details({ creature, metAt, condition }: { creature: Form; metAt: string
 }
 
 const styles = StyleSheet.create({
-  collection: { flexDirection: "row", gap: 10 },
-  entry: { alignItems: "center", gap: 4, paddingVertical: 10, borderWidth: 4, borderColor: "transparent", borderRadius: 20, backgroundColor: COLORS.panel },
+  collection: { flexDirection: "row", gap: GAP },
+  stage: { flex: 1, justifyContent: "center", gap: GAP },
+  entry: { alignItems: "center", gap: 4, paddingTop: 16, paddingBottom: 8, borderWidth: 4, borderColor: "transparent", borderRadius: 20, backgroundColor: COLORS.panel },
   selected: { borderColor: COLORS.star },
   shadow: { opacity: 0.45, filter: [{ brightness: 0 }] },
   details: { alignItems: "center", gap: 10 },

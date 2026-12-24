@@ -47,7 +47,8 @@ export const Creature = memo(function Creature({
   worn = NOTHING,
   style,
 }: Props) {
-  const gear = <Gear worn={worn} />;
+  const art = artFor(attribute, stage);
+  const gear = <Gear worn={worn} tall={art.wings === "grand"} />;
   const season = useSeason();
   // 會穿裝備的只有孩子自己的小星獸，朋友維持原本大小
   const { growth } = useGrowth();
@@ -67,7 +68,7 @@ export const Creature = memo(function Creature({
       {/* 換型態時換一份元件，圖片載入狀態從頭算 */}
       <LayeredCreature
         key={`${attribute ?? "starter"}-${stage}`}
-        art={artFor(attribute, stage)}
+        art={art}
         outfit={outfit}
         action={action}
         run={run}

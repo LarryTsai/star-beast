@@ -6,6 +6,7 @@ import { branchesOf } from "@game/features/creature-system/creatures";
 import { pickLine } from "@game/engine/dialogue-engine/lines";
 import type { Creature as Form } from "@game/shared/types/game";
 import { Creature } from "../creature/Creature";
+import { headroomOf } from "../creature/creatureArt";
 import { useStill } from "../motion";
 import { Ceremony, Glow } from "../ui/Ceremony";
 import { COLORS, useLayout } from "../ui/theme";
@@ -94,6 +95,7 @@ export function EvolutionCeremony({ current, stage, onChoose, onClose }: Props) 
                     attribute={branch.attribute}
                     stage={branch.stage}
                     action={picked ? signatureActions(branch)[0] : undefined}
+                    style={{ marginTop: headroomOf(card - 28, branch.stage) }}
                   />
                   <T bold center size={1.25}>
                     {branch.name}
@@ -131,7 +133,7 @@ export function EvolutionCeremony({ current, stage, onChoose, onClose }: Props) 
       {phase === "reveal" && choice && (
         <>
           <T heading live center size={1.8}>{`你變成${choice.name}了！`}</T>
-          <Creature width={big} attribute={choice.attribute} stage={choice.stage} action="celebrate" />
+          <Creature width={big} attribute={choice.attribute} stage={choice.stage} action="celebrate" style={{ marginTop: headroomOf(big, choice.stage) }} />
           <T center>{choice.description}</T>
           <Button kind="primary" size={1.4} onPress={() => onClose(true)} style={styles.confirm}>
             好耶！
@@ -200,7 +202,7 @@ export function Transformation({ before, after, size: width, reach }: Transforma
     ({ animationName, animationTimingFunction, animationDuration: TRANSFORM_MS, animationFillMode: "both" }) as const;
   if (still) return <Creature width={width} attribute={after.attribute} stage={after.stage} />;
   return (
-    <View style={[styles.center, { width, height: width }]} accessible accessibilityLabel="正在進化">
+    <View style={[styles.center, { width, height: width, marginTop: headroomOf(width, after.stage) }]} accessible accessibilityLabel="正在進化">
       <Animated.View style={[styles.layer, over(SHRINK as typeof FLASH, "ease-in")]}>
         <Creature width={width} attribute={before.attribute} stage={before.stage} action="evolve" />
       </Animated.View>

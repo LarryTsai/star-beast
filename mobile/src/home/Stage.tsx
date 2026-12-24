@@ -7,6 +7,7 @@ import type { CreatureControl } from "@game/features/creature-system/useCreature
 import type { Line } from "@game/engine/dialogue-engine/lines";
 import type { CreatureAttribute, PrincessRecord } from "@game/shared/types/game";
 import { Creature } from "../creature/Creature";
+import { sizeOfStage } from "../creature/creatureArt";
 import { CANVAS } from "../creature/Part";
 import { useStroll } from "../creature/useStroll";
 import { useStill } from "../motion";
@@ -43,12 +44,20 @@ type Props = Pick<CreatureControl, "behavior" | "speech" | "visit" | "touch" | "
   children: ReactNode;
 };
 
+type Zone = [TouchPart, x: number, y: number, width: number, height: number];
 /** 觸控區比可見部位大，方便幼兒點擊；前面的優先 */
-const ZONES: [TouchPart, x: number, y: number, width: number, height: number][] = [
+const ZONES: Zone[] = [
   ["tail", 176, 104, 64, 76],
   ["feet", 54, 180, 132, 40],
   ["head", 38, 16, 164, 112],
   ["body", 38, 126, 164, 60],
+];
+/** 第三階段頭比較小、身體比較長，尾巴也比較靠近身體 */
+const TALL_ZONES: Zone[] = [
+  ["tail", 166, 122, 74, 74],
+  ["feet", 54, 184, 132, 36],
+  ["head", 38, 8, 164, 88],
+  ["body", 38, 96, 164, 88],
 ];
 
 const HEART = css.keyframes({
@@ -87,7 +96,8 @@ export function Stage({
   const room = { width: size.width - 24, height: size.height - top - 10 };
   const fit = (max: number, ratio: number) => Math.max(0, Math.min(max, room.width, room.height * ratio));
   const ratio = CANVAS.width / CANVAS.height;
-  const alone = fit(tablet ? 400 : 240, ratio);
+  // 手機橫放時舞台很矮，第三階段個子高，縮小一點才放得下
+  const alone = fit(tablet ? 400 : 240, ratio) * (shortLandscape && stage >= 3 ? 0.88 : 1);
   const together = fit(tablet ? 640 : 380, ratio * 2);
 
   // 身體只佔畫布中間一半多，耳朵和尾巴可以稍微出界；兩邊下角留給禮物、星星蛋和咒語，不走過去擋住
@@ -143,12 +153,13 @@ export function Stage({
   function press({ nativeEvent: { locationX, locationY } }: GestureResponderEvent) {
     setHeart(({ id }) => ({ id: id + 1, x: locationX, y: locationY }));
     const here = walk.now();
-    const width = alone * here.scale;
+    // 畫面上的精靈會隨階段和等級放大，觸控區跟著一起放大
+    const width = alone * here.scale * sizeOfStage(stage) * (power.worn.length > 0 ? power.growth : 1);
     const height = width / ratio;
     const floor = size.height - 10;
     const x = ((locationX - (size.width - width) / 2 - here.x) / width) * CANVAS.width;
     const y = ((locationY - (floor + here.y - height)) / height) * CANVAS.height;
-    const zone = ZONES.find(([, zx, zy, w, h]) => x >= zx && x <= zx + w && y >= zy && y <= zy + h);
+    const zone = (stage >= 3 ? TALL_ZONES : ZONES).find(([, zx, zy, w, h]) => x >= zx && x <= zx + w && y >= zy && y <= zy + h);
     // 訪客在場時不分部位，整個畫面都能摸
     const part = visit ? "body" : zone?.[0];
     const lady = touchedPrincess(locationX, locationY, part !== undefined && x >= CORE.left && x <= CORE.right);
