@@ -144,6 +144,116 @@
 | `bell.webp` | Bell 鈴鐺 | 聖誕節 | 🔔 |
 | `snowman.webp` | Snowman 雪人 | 聖誕節 | ⛄ |
 
+## 第三批：動物和食物（已完成）
+
+共 53 個字，新畫 52 張，恐龍沿用小寵物的圖。`duck` 和 `cookie` 之前就有。預覽：`docs/creature-preview/words-preview-8.png`。
+
+| 檔名 | 單字 | 主題 | 原本的表情符號 |
+|---|---|---|---|
+| `dog.webp` | Dog 狗 | 動物 | 🐶 |
+| `cat.webp` | Cat 貓 | 動物 | 🐱 |
+| `pig.webp` | Pig 豬 | 動物 | 🐷 |
+| `cow.webp` | Cow 牛 | 動物 | 🐮 |
+| `horse.webp` | Horse 馬 | 動物 | 🐴 |
+| `sheep.webp` | Sheep 綿羊 | 動物 | 🐑 |
+| `goat.webp` | Goat 山羊 | 動物 | 🐐 |
+| `chicken.webp` | Chicken 雞 | 動物 | 🐔 |
+| `mouse.webp` | Mouse 老鼠 | 動物 | 🐭 |
+| `lion.webp` | Lion 獅子 | 動物 | 🦁 |
+| `tiger.webp` | Tiger 老虎 | 動物 | 🐯 |
+| `elephant.webp` | Elephant 大象 | 動物 | 🐘 |
+| `giraffe.webp` | Giraffe 長頸鹿 | 動物 | 🦒 |
+| `zebra.webp` | Zebra 斑馬 | 動物 | 🦓 |
+| `panda.webp` | Panda 貓熊 | 動物 | 🐼 |
+| `koala.webp` | Koala 無尾熊 | 動物 | 🐨 |
+| `kangaroo.webp` | Kangaroo 袋鼠 | 動物 | 🦘 |
+| `crocodile.webp` | Crocodile 鱷魚 | 動物 | 🐊 |
+| `snake.webp` | Snake 蛇 | 動物 | 🐍 |
+| 沿用 `public/pets/dino.webp` | Dinosaur 恐龍 | 動物 | 🦕 |
+| `camel.webp` | Camel 駱駝 | 動物 | 🐫 |
+| `hippo.webp` | Hippo 河馬 | 動物 | 🦛 |
+| `peacock.webp` | Peacock 孔雀 | 動物 | 🦚 |
+| `parrot.webp` | Parrot 鸚鵡 | 動物 | 🦜 |
+| `swan.webp` | Swan 天鵝 | 動物 | 🦢 |
+| `unicorn.webp` | Unicorn 獨角獸 | 動物 | 🦄 |
+| `banana.webp` | Banana 香蕉 | 食物 | 🍌 |
+| `grapes.webp` | Grapes 葡萄 | 食物 | 🍇 |
+| `watermelon.webp` | Watermelon 西瓜 | 食物 | 🍉 |
+| `peach.webp` | Peach 桃子 | 食物 | 🍑 |
+| `pear.webp` | Pear 梨子 | 食物 | 🍐 |
+| `pineapple.webp` | Pineapple 鳳梨 | 食物 | 🍍 |
+| `cherry.webp` | Cherry 櫻桃 | 食物 | 🍒 |
+| `lemon.webp` | Lemon 檸檬 | 食物 | 🍋 |
+| `tomato.webp` | Tomato 番茄 | 食物 | 🍅 |
+| `corn.webp` | Corn 玉米 | 食物 | 🌽 |
+| `broccoli.webp` | Broccoli 花椰菜 | 食物 | 🥦 |
+| `potato.webp` | Potato 馬鈴薯 | 食物 | 🥔 |
+| `cucumber.webp` | Cucumber 小黃瓜 | 食物 | 🥒 |
+| `eggplant.webp` | Eggplant 茄子 | 食物 | 🍆 |
+| `bread.webp` | Bread 麵包 | 食物 | 🍞 |
+| `cheese.webp` | Cheese 起司 | 食物 | 🧀 |
+| `pizza.webp` | Pizza 披薩 | 食物 | 🍕 |
+| `hamburger.webp` | Hamburger 漢堡 | 食物 | 🍔 |
+| `noodles.webp` | Noodles 麵 | 食物 | 🍜 |
+| `rice.webp` | Rice 飯 | 食物 | 🍚 |
+| `sushi.webp` | Sushi 壽司 | 食物 | 🍣 |
+| `milk.webp` | Milk 牛奶 | 食物 | 🥛 |
+| `juice.webp` | Juice 果汁 | 食物 | 🧃 |
+| `donut.webp` | Donut 甜甜圈 | 食物 | 🍩 |
+| `chocolate.webp` | Chocolate 巧克力 | 食物 | 🍫 |
+| `popcorn.webp` | Popcorn 爆米花 | 食物 | 🍿 |
+| `sandwich.webp` | Sandwich 三明治 | 食物 | 🥪 |
+
+## 第四批：交通工具和衣服（已完成）
+
+共 41 個字，新畫 40 張，火車沿用玩具的圖。預覽：`docs/creature-preview/words-preview-9.png`。
+
+| 檔名 | 單字 | 主題 | 原本的表情符號 |
+|---|---|---|---|
+| `car.webp` | Car 汽車 | 交通工具 | 🚗 |
+| `bus.webp` | Bus 公車 | 交通工具 | 🚌 |
+| `taxi.webp` | Taxi 計程車 | 交通工具 | 🚕 |
+| 沿用 `public/toys/train.webp` | Train 火車 | 交通工具 | 🚆 |
+| `airplane.webp` | Airplane 飛機 | 交通工具 | ✈️ |
+| `helicopter.webp` | Helicopter 直升機 | 交通工具 | 🚁 |
+| `bicycle.webp` | Bicycle 腳踏車 | 交通工具 | 🚲 |
+| `motorcycle.webp` | Motorcycle 摩托車 | 交通工具 | 🏍️ |
+| `truck.webp` | Truck 卡車 | 交通工具 | 🚚 |
+| `fire-truck.webp` | Fire truck 消防車 | 交通工具 | 🚒 |
+| `ambulance.webp` | Ambulance 救護車 | 交通工具 | 🚑 |
+| `police-car.webp` | Police car 警車 | 交通工具 | 🚓 |
+| `tractor.webp` | Tractor 拖拉機 | 交通工具 | 🚜 |
+| `ship.webp` | Ship 輪船 | 交通工具 | 🚢 |
+| `scooter.webp` | Scooter 滑板車 | 交通工具 | 🛴 |
+| `racing-car.webp` | Racing car 賽車 | 交通工具 | 🏎️ |
+| `skateboard.webp` | Skateboard 滑板 | 交通工具 | 🛹 |
+| `canoe.webp` | Canoe 獨木舟 | 交通工具 | 🛶 |
+| `sled.webp` | Sled 雪橇 | 交通工具 | 🛷 |
+| `cable-car.webp` | Cable car 纜車 | 交通工具 | 🚡 |
+| `shirt.webp` | Shirt 上衣 | 衣服 | 👕 |
+| `pants.webp` | Pants 褲子 | 衣服 | 👖 |
+| `dress.webp` | Dress 洋裝 | 衣服 | 👗 |
+| `shoes.webp` | Shoes 鞋子 | 衣服 | 👟 |
+| `hat.webp` | Hat 帽子 | 衣服 | 👒 |
+| `coat.webp` | Coat 外套 | 衣服 | 🧥 |
+| `gloves.webp` | Gloves 手套 | 衣服 | 🧤 |
+| `scarf.webp` | Scarf 圍巾 | 衣服 | 🧣 |
+| `glasses.webp` | Glasses 眼鏡 | 衣服 | 👓 |
+| `umbrella.webp` | Umbrella 雨傘 | 衣服 | ☂️ |
+| `backpack.webp` | Backpack 書包 | 衣服 | 🎒 |
+| `crown.webp` | Crown 皇冠 | 衣服 | 👑 |
+| `ring.webp` | Ring 戒指 | 衣服 | 💍 |
+| `boots.webp` | Boots 靴子 | 衣服 | 👢 |
+| `cap.webp` | Cap 棒球帽 | 衣服 | 🧢 |
+| `bow.webp` | Bow 蝴蝶結 | 衣服 | 🎀 |
+| `watch.webp` | Watch 手錶 | 衣服 | ⌚ |
+| `purse.webp` | Purse 錢包 | 衣服 | 👛 |
+| `sunglasses.webp` | Sunglasses 太陽眼鏡 | 衣服 | 🕶️ |
+| `tie.webp` | Tie 領帶 | 衣服 | 👔 |
+| `sandals.webp` | Sandals 涼鞋 | 衣服 | 👡 |
+
+還沒畫的有 129 個字：人物 22、身體 20、心情 20、玩具樂器 18、日常用品 17、自然 14、太空 9、海邊 9。
+
 ## 圖到了之後
 
 在 `mobile/src/room/WordPicture.tsx` 的 `PICTURES` 每張加一行，名稱就是檔名。

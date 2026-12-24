@@ -45,6 +45,29 @@ SHEETS = {
     "fe7f472df0f3079c": ("tea", "pumpkin", "ghost", "witch"),
     # 第四格的藍色怪獸太像電影角色，不用
     "bd229136c9134fb8": ("bat", "spider", "monster", None),
+    "aefc07da86bd3a85": ("dog", "cat", "pig", "cow"),
+    "3ac098357269849c": ("horse", "sheep", "goat", "chicken"),
+    "a24aa687bfa4705d": ("mouse", "lion", "tiger", "elephant"),
+    "d9dc7fc7d782ec8a": ("giraffe", "zebra", "panda", "koala"),
+    "db136fb5ce568839": ("unicorn", "banana", "grapes", "watermelon"),
+    "c0eda78643d6f8d6": ("hippo", "peacock", "parrot", "swan"),
+    "8bd59333ecd63217": ("kangaroo", "crocodile", "snake", "camel"),
+    "24f6b321d733a114": ("peach", "pear", "pineapple", "cherry"),
+    "9888d69cc951897e": ("lemon", "tomato", "corn", "broccoli"),
+    "9b1f02f61e264b24": ("potato", "cucumber", "eggplant", "bread"),
+    "11b6f5b0a8bec670": ("cheese", "pizza", "hamburger", "noodles"),
+    "635a66288e86cb8b": ("rice", "sushi", "milk", "juice"),
+    "5e76c0b6ac60f2f1": ("donut", "chocolate", "popcorn", "sandwich"),
+    "a94e14371f283f1a": ("car", "bus", "taxi", "airplane"),
+    "48553f719e74927d": ("helicopter", "bicycle", "motorcycle", "truck"),
+    "9ffd4e2d4e22831b": ("fire-truck", "ambulance", "police-car", "tractor"),
+    "b8394889b6b91ef8": ("ship", "scooter", "racing-car", "skateboard"),
+    "ee85f8055fafd037": ("canoe", "sled", "cable-car", "shirt"),
+    "dd21e5649e0b3e87": ("pants", "dress", "shoes", "hat"),
+    "862590a02bc954c4": ("coat", "gloves", "scarf", "glasses"),
+    "5339f6a823a030a4": ("umbrella", "backpack", "crown", "ring"),
+    "b6b6e5deca7668a7": ("boots", "cap", "bow", "watch"),
+    "ca3219baed97bab2": ("purse", "sunglasses", "tie", "sandals"),
 }
 # 沿用其他地方已經有的圖
 MASK = "words/Gemini_Generated_Image_dab340902f5179e8.jpeg"
@@ -69,9 +92,11 @@ def lion():
 
 
 # 縫隙太小、自動挖洞挖不到的，要多清一次；數字的意思見 clear_gaps
-GAPS = {"firecracker": (40, 120)}
+GAPS = {"firecracker": (40, 120), "broccoli": (25, 60)}
 # 火焰外圈有光暈，去背後會變成白邊，只清外圈
 GLOW = {"candle": (60, 120)}
+# 裡面的白色是東西本身，不要當成縫隙挖掉
+SOLID = {"milk"}
 
 
 def clear_gaps(im, low, high):
@@ -96,7 +121,7 @@ def clear_glow(im, low, high):
 
 
 def save(img, name):
-    im = img if isinstance(img, Image.Image) else cut_out(img, holes=True)
+    im = img if isinstance(img, Image.Image) else cut_out(img, holes=name not in SOLID)
     if name in GAPS:
         im = clear_gaps(im, *GAPS[name])
     if name in GLOW:
