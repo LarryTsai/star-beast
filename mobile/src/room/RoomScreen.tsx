@@ -24,7 +24,9 @@ import { Button, Page, T, useAudio } from "../ui/ui";
 import { FindGame } from "./FindGame";
 import { RoomBackdrop, type Scenery } from "./RoomBackdrop";
 import { ToyLayer } from "./ToyLayer";
+import { PetTray } from "../pets/PetTray";
 import { RoomPets } from "../pets/RoomPets";
+import { usePetPlay } from "../pets/usePetPlay";
 
 interface Props {
   game: Game;
@@ -201,6 +203,15 @@ function MyRoom({ game, me, worn, places, nextWord, onFind, onCloset }: RoomProp
     audio.speak(next, true);
   }
 
+  /** 公主和小寵物說話，小星獸有時跟著一起動 */
+  function hear(said: Line, join?: ActionId) {
+    if (join) perform(join);
+    setLine(said);
+    audio.play("tap");
+    audio.speak(said, true);
+  }
+  const petPlay = usePetPlay(hear);
+
   function play(toy: Toy) {
     const index = room.findIndex((item) => item.toyId === toy.id);
     react(REACTIONS[index % REACTIONS.length]!, { id: `toy-${toy.id}`, text: toy.name });
@@ -225,6 +236,7 @@ function MyRoom({ game, me, worn, places, nextWord, onFind, onCloset }: RoomProp
             accessible={false}
             onPress={({ nativeEvent: { locationX, locationY } }) => {
               // 點地板，精靈就走過去
+              petPlay.close();
               walk.aim(locationX - size.width / 2, locationY - size.height * 0.96);
               perform("walk");
             }}
@@ -259,28 +271,24 @@ function MyRoom({ game, me, worn, places, nextWord, onFind, onCloset }: RoomProp
                   width={herWidth}
                   area={herArea}
                   roomHeight={size.height}
-                  onTalk={(said, join) => {
-                    if (join) perform(join);
-                    setLine(said);
-                    audio.play("tap");
-                    audio.speak(said, true);
-                  }}
+                  onTalk={hear}
                 />
               ))}
             {size.width > 0 && (
               <RoomPets
                 pets={game.snapshot.pets}
                 room={size}
-                onTalk={(said) => {
-                  setLine(said);
-                  audio.play("tap");
-                  audio.speak(said, true);
+                playing={petPlay.playing}
+                onPat={(record) => {
+                  setChoosing(false);
+                  petPlay.pat(record);
                 }}
               />
             )}
           </ToyLayer>
           <MagicShow showing={magic.showing} />
           <Bubble line={line} />
+          {petPlay.playing && <PetTray playing={petPlay.playing} onFeed={petPlay.feed} onPlay={petPlay.play} />}
           {choosing && (
             <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.trayHigh]}>
               <SpellTray
@@ -313,7 +321,10 @@ function MyRoom({ game, me, worn, places, nextWord, onFind, onCloset }: RoomProp
             ))}
           </View>
           <View style={styles.choices} accessibilityLabel="一起玩">
-            <Button kind="pink" selected={choosing} onPress={() => setChoosing((open) => !open)} style={styles.place}>
+            <Button kind="pink" selected={choosing} onPress={() => {
+                petPlay.close();
+                setChoosing((open) => !open);
+              }} style={styles.place}>
               🪄 咒語
             </Button>
             <Button kind="pink" silent onPress={() => react("smallHop", nextWord())} style={styles.place}>

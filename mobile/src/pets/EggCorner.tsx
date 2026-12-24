@@ -9,6 +9,7 @@ import { motion, play, useStill } from "../motion";
 import { useAudio } from "../ui/ui";
 import { EggDays, StarEgg } from "./StarEgg";
 import { PetFigure } from "./PetFigure";
+import { PetHearts } from "./PetHearts";
 
 interface Props {
   snapshot: GameSnapshot;
@@ -56,6 +57,7 @@ export function EggCorner({ snapshot, size, onHatch, onTalk }: Props) {
           <Animated.View style={still || hops === 0 ? undefined : play(HOP, hops)}>
             <PetFigure petId={newest.petId} size={size * 0.85} />
           </Animated.View>
+          <PetHearts size={size * 0.85} run={hops} />
         </Pressable>
       )}
       <Pressable
