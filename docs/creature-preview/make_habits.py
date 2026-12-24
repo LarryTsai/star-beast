@@ -6,13 +6,11 @@
 """
 from concurrent.futures import ProcessPoolExecutor
 
-import numpy as np
 from PIL import Image
-from scipy import ndimage as nd
 
 from make_props import ROOT, save_atomic
 from make_toys import cut_out
-from make_words import pixels, quarters
+from make_words import clear_gaps, pixels, quarters
 
 SIZE, MARGIN = 512, 0.05
 SHEETS = {
@@ -23,15 +21,6 @@ SHEETS = {
 # 縫隙會留白底的要多清一次：和白色的差距在前一個數字以下全透明，後一個以上不動。
 # 青菜的莖本來就淺，只能輕輕清；其他的不清，免得泡泡和枕頭被挖掉
 GAPS = {"veggies": (14, 45), "help-out": (40, 120)}
-
-
-def clear_gaps(im, low, high):
-    """接近白色的地方變透明，顏色換成旁邊的，縮小後才不會有白邊"""
-    px = np.asarray(im).astype(float)
-    solid = np.clip((np.linalg.norm(px[..., :3] - 255, axis=2) - low) / (high - low), 0, 1)
-    near = nd.distance_transform_edt(solid < 1, return_distances=False, return_indices=True)
-    color = px[..., :3][near[0], near[1]]
-    return Image.fromarray(np.dstack([color, px[..., 3] * solid]).round().astype("uint8"), "RGBA")
 
 
 def save(img, name):

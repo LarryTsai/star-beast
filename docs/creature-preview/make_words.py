@@ -9,6 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage as nd
 
 from make_props import ROOT, save_atomic
 from make_toys import cut_out
@@ -36,6 +37,14 @@ SHEETS = {
     "f16cea0290523d4c": ("whale", "dolphin", "shark", "turtle"),
     "58fa0daba4d415a8": ("crab", "octopus", "shell", "wave"),
     "6a3bcfdcb39e8878": ("boat", "island", "berry", "honey"),
+    "cc4db3c479a2fe59": ("santa", "reindeer", "christmas-tree", "bell"),
+    "d2fcedf4ef000389": ("snowman", "red-envelope", "firecracker", "fireworks"),
+    "f654acc0977bbc6b": ("dragon", "dumpling", "orange", "mountain"),
+    "b30a85ac8b46ef61": ("lantern", "candle", "cake", "candy"),
+    "6b88a60baff6cf95": ("ice-cream", "drum", "egg", "moon-cake"),
+    "fe7f472df0f3079c": ("tea", "pumpkin", "ghost", "witch"),
+    # 第四格的藍色怪獸太像電影角色，不用
+    "bd229136c9134fb8": ("bat", "spider", "monster", None),
 }
 # 沿用其他地方已經有的圖
 MASK = "words/Gemini_Generated_Image_dab340902f5179e8.jpeg"
@@ -59,8 +68,39 @@ def lion():
     return out.crop(out.getchannel("A").point(lambda v: 255 if v > 5 else 0).getbbox())
 
 
+# 縫隙太小、自動挖洞挖不到的，要多清一次；數字的意思見 clear_gaps
+GAPS = {"firecracker": (40, 120)}
+# 火焰外圈有光暈，去背後會變成白邊，只清外圈
+GLOW = {"candle": (60, 120)}
+
+
+def clear_gaps(im, low, high):
+    """接近白色的地方變透明，顏色換成旁邊的，縮小後才不會有白邊。
+    和白色的差距在 low 以下全透明，high 以上不動"""
+    px = np.asarray(im).astype(float)
+    solid = np.clip((np.linalg.norm(px[..., :3] - 255, axis=2) - low) / (high - low), 0, 1)
+    near = nd.distance_transform_edt(solid < 1, return_distances=False, return_indices=True)
+    color = px[..., :3][near[0], near[1]]
+    return Image.fromarray(np.dstack([color, px[..., 3] * solid]).round().astype("uint8"), "RGBA")
+
+
+def clear_glow(im, low, high):
+    """只清和外面相連的偏黃光暈，火焰裡面和蠟燭的反光不動"""
+    cleared = np.asarray(clear_gaps(im, low, high))
+    px = np.asarray(im).astype(int)
+    outside = px[..., 3] == 0
+    warm = px[..., 1] >= px[..., 2] - 3
+    areas, _ = nd.label((cleared[..., 3] < px[..., 3]) & warm | outside)
+    glow = np.isin(areas, np.setdiff1d(np.unique(areas[outside]), [0]))
+    return Image.fromarray(np.where(glow[..., None], cleared, np.asarray(im)), "RGBA")
+
+
 def save(img, name):
     im = img if isinstance(img, Image.Image) else cut_out(img, holes=True)
+    if name in GAPS:
+        im = clear_gaps(im, *GAPS[name])
+    if name in GLOW:
+        im = clear_glow(im, *GLOW[name])
     scale = SIZE * (1 - 2 * MARGIN) / max(im.size)
     im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
     square = Image.new("RGBA", (SIZE, SIZE))
