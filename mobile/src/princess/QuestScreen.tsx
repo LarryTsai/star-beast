@@ -17,6 +17,9 @@ import { canShow } from "../room/WordPicture";
 import { COLORS } from "../ui/theme";
 import { Button, Page, T, useAudio } from "../ui/ui";
 import { PrincessFigure } from "./PrincessFigure";
+import { Ribbon } from "./Ribbon";
+
+const RIBBON_SIZE = 32;
 
 /** 故事發生的地方；沒列到的在花園 */
 const SCENES: Record<string, Scenery> = {
@@ -118,10 +121,17 @@ function Story({ game, onExit, onCloset, record, quest }: Props & { record: Prin
       </View>
       {done ? (
         <Ribbons dress={dress} game={game} />
-      ) : (
+      ) : phase === "failed" ? (
         <T center color={COLORS.star}>
-          {phase === "failed" ? "還沒存好，再試一次！" : `${"🎀".repeat(cleared)}${"・".repeat(total - cleared)}`}
+          還沒存好，再試一次！
         </T>
+      ) : (
+        <View accessible accessibilityLabel={`答對 ${cleared} 題，共 ${total} 題`} style={styles.ribbons}>
+          {Array.from({ length: cleared }, (_, i) => (
+            <Ribbon key={i} size={RIBBON_SIZE} />
+          ))}
+          <T color={COLORS.star}>{"・".repeat(total - cleared)}</T>
+        </View>
       )}
       <View style={styles.buttons}>
         {phase === "asking" && (
@@ -174,9 +184,7 @@ export function RibbonRow({ dress, ribbons, needed }: { dress: Dress; ribbons: n
   return (
     <View accessible accessibilityLabel={`${dress.name}洋裝，緞帶 ${ribbons} 條，需要 ${needed} 條`} style={styles.ribbons}>
       {Array.from({ length: needed }, (_, i) => (
-        <Text key={i} allowFontScaling={false} style={[styles.ribbon, i >= ribbons && styles.missing]}>
-          🎀
-        </Text>
+        <Ribbon key={i} size={RIBBON_SIZE} missing={i >= ribbons} />
       ))}
       <T bold color={COLORS.star}>{`→ ${dress.name}洋裝`}</T>
     </View>
@@ -190,7 +198,5 @@ const styles = StyleSheet.create({
   bubble: { alignSelf: "center", marginTop: 12, marginHorizontal: 12, maxWidth: "90%", paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18, backgroundColor: "#fff" },
   buttons: { flexDirection: "row", gap: 8 },
   grow: { flexGrow: 1 },
-  ribbons: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 4 },
-  ribbon: { fontSize: 24, lineHeight: 32 },
-  missing: { opacity: 0.25 },
+  ribbons: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 4, minHeight: RIBBON_SIZE },
 });

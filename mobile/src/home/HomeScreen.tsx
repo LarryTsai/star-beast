@@ -20,6 +20,7 @@ import { EggCorner } from "../pets/EggCorner";
 import { useMagic } from "../magic/useMagic";
 import { motion, play, useStill } from "../motion";
 import { Door } from "../princess/Door";
+import { Ribbon } from "../princess/Ribbon";
 import { GiftBox } from "../room/GiftBox";
 import { ToyLayer } from "../room/ToyLayer";
 import { StarPanels } from "../stars/StarPanels";
@@ -249,7 +250,7 @@ export function HomeScreen({ game, creature, dayPart, onOpen, onGo, onStickerBoo
           }}
         >
           <Animated.View style={still ? undefined : play(GIFT_HOP)}>
-            <T size={3.4}>🎀</T>
+            <Ribbon size={68} />
           </Animated.View>
         </Pressable>
       )}
