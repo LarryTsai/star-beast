@@ -1,22 +1,17 @@
 import { memo } from "react";
-import { Defs, Ellipse, G, LinearGradient, Path, Polygon, RadialGradient, Stop, Svg } from "react-native-svg";
+import { Image, StyleSheet, View } from "react-native";
+import { Defs, Ellipse, G, Path, Polygon, RadialGradient, Stop, Svg } from "react-native-svg";
 
-/** 蛋殼的輪廓；畫布 100×130，蛋底在 y=114，下面是鳥巢 */
-const SHELL = "M50 8 C25 8 10 50 10 76 C10 100 28 114 50 114 C72 114 90 100 90 76 C90 50 75 8 50 8 Z";
+/** 立體的蛋和鳥巢，畫布 100×130 */
+const EGG = require("../../../public/pets/egg.webp");
+/** 發光比蛋多出去多少（蛋寬的比例） */
+const GLOW = 0.28;
 
-/** 蛋殼上的星星花紋 */
-const SPOTS = [
-  { x: 36, y: 44, r: 7, color: "#ffb3c7" },
-  { x: 62, y: 60, r: 9, color: "#9fd4ff" },
-  { x: 34, y: 86, r: 8, color: "#c8b3ff" },
-  { x: 66, y: 94, r: 6, color: "#ffd166" },
-];
-
-/** 長大一天多一道裂痕，越後面越長 */
+/** 長大一天多一道裂痕，越後面越長；避開蛋殼上的星星 */
 const CRACKS = [
   "M50 30 L45 38 L52 44 L47 52",
-  "M70 46 L64 52 L70 58 L63 64",
-  "M28 62 L35 66 L30 73 L37 78",
+  "M65 46 L59 52 L65 58 L58 64",
+  "M31 62 L38 66 L33 73 L40 78",
   "M47 52 L41 58 L48 63 L44 70 L52 75",
 ];
 
@@ -28,34 +23,36 @@ function star(cx: number, cy: number, r: number): string {
   }).join(" ");
 }
 
-/** 星星蛋；grown 是長大了幾天，ready 時發光 */
+/** 星星蛋；grown 是長大了幾天，ready 時發光。發光在蛋的後面，裂痕在前面 */
 export const StarEgg = memo(function StarEgg({ grown, ready, size }: { grown: number; ready: boolean; size: number }) {
+  const box = { width: size, height: size * 1.3 };
   return (
-    <Svg width={size} height={size * 1.3} viewBox="0 0 100 130">
-      <Defs>
-        <LinearGradient id="shell" x1="0.2" y1="0" x2="0.8" y2="1">
-          <Stop offset="0" stopColor="#fffdf6" />
-          <Stop offset="1" stopColor="#ffe2a8" />
-        </LinearGradient>
-        <RadialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-          <Stop offset="0" stopColor="#fff3a0" stopOpacity="0.95" />
-          <Stop offset="1" stopColor="#fff3a0" stopOpacity="0" />
-        </RadialGradient>
-      </Defs>
-      {ready && <Ellipse cx={50} cy={66} rx={50} ry={62} fill="url(#glow)" />}
-      <Ellipse cx={50} cy={118} rx={40} ry={11} fill="#a8743f" />
-      <Path d={SHELL} fill="url(#shell)" stroke="#e8b866" strokeWidth={2} />
-      {SPOTS.map((s) => (
-        <Polygon key={`${s.x}-${s.y}`} points={star(s.x, s.y, s.r)} fill={s.color} />
-      ))}
-      <G stroke="#8a5a2b" strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" fill="none">
-        {CRACKS.slice(0, Math.max(0, grown - 1)).map((d) => (
-          <Path key={d} d={d} />
-        ))}
-      </G>
-      <Path d="M30 108 Q50 124 70 108" stroke="#7a4f26" strokeWidth={3} fill="none" />
-      <Path d="M14 114 Q32 104 50 116 Q68 104 86 114" stroke="#c48b52" strokeWidth={3} fill="none" />
-    </Svg>
+    <View style={box}>
+      {ready && (
+        // 蛋的圖幾乎填滿畫布，光要比蛋大一圈才看得到
+        <Svg
+          style={{ position: "absolute", left: -size * GLOW, top: -size * GLOW, width: size * (1 + 2 * GLOW), height: size * (1.3 + 2 * GLOW) }}
+          viewBox="0 0 100 130"
+          preserveAspectRatio="none"
+        >
+          <Defs>
+            <RadialGradient id="eggGlow" cx="0.5" cy="0.5" r="0.5">
+              <Stop offset="0.55" stopColor="#fff3a0" stopOpacity="0.95" />
+              <Stop offset="1" stopColor="#fff3a0" stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          <Ellipse cx={50} cy={65} rx={50} ry={65} fill="url(#eggGlow)" />
+        </Svg>
+      )}
+      <Image source={EGG} fadeDuration={0} accessibilityIgnoresInvertColors style={box} />
+      <Svg style={StyleSheet.absoluteFill} viewBox="0 0 100 130">
+        <G stroke="#8a5a2b" strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" fill="none">
+          {CRACKS.slice(0, Math.max(0, grown - 1)).map((d) => (
+            <Path key={d} d={d} />
+          ))}
+        </G>
+      </Svg>
+    </View>
   );
 });
 
