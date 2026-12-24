@@ -24,6 +24,15 @@ SHEETS = {
     "7264e156456355df": ("paddle", "bamboo", "pomelo", "moon-rabbit"),
     # 右上畫成睡覺的眼罩，和萬聖節的面具不符，改用 MASK 那張
     "4f93431fd477bef1": ("swing", None, "stocking", "gingerbread"),
+    "58c6b5eb37347dc1": ("apple", "bird", "fish", "cookie"),
+    "8ca759eba16e943e": ("duck", "flower", "butterfly", "bee"),
+    "b8dadaed7ace0888": ("tree", "frog", "carrot", "ladybug"),
+    "79e40d6cf3fe68c5": ("leaf", "snail", "ant", "sun"),
+    "14da0d6e8fe5a76d": ("cloud", "rain", "rainbow", "clock"),
+    "0fe1bcd1681225e5": ("book", "chair", "sock", "box"),
+    "d3c1f99fecee5a78": ("moon", "earth", "planet", "comet"),
+    "fbbb909027f64acd": ("astronaut", "alien", "telescope", "mushroom"),
+    "f3b1340944823b56": ("bear", "deer", "squirrel", "monkey"),
 }
 # 沿用其他地方已經有的圖
 MASK = "words/Gemini_Generated_Image_dab340902f5179e8.jpeg"
