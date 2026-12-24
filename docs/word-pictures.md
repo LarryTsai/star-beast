@@ -14,9 +14,9 @@
 ## 目前進度（2026-12-24）
 
 - 第一批 32 張全部做好，檔案在 `public/words/`。
-- 第二批做好 36 張，房間、花園和太空都齊了：`bed`、`door`、`apple`、`bird`、`fish`、`flower`、`butterfly`、`bee`、`tree`、`frog`、`carrot`、`ladybug`、`leaf`、`snail`、`ant`、`sun`、`cloud`、`rain`、`rainbow`、`clock`、`book`、`chair`、`sock`、`box`、`moon`、`earth`、`planet`、`comet`、`astronaut`、`alien`、`telescope`、`mushroom`、`bear`、`deer`、`squirrel`、`monkey`。
+- 第二批做好 48 張，房間、花園、太空和海邊都齊了：`bed`、`door`、`apple`、`bird`、`fish`、`flower`、`butterfly`、`bee`、`tree`、`frog`、`carrot`、`ladybug`、`leaf`、`snail`、`ant`、`sun`、`cloud`、`rain`、`rainbow`、`clock`、`book`、`chair`、`sock`、`box`、`moon`、`earth`、`planet`、`comet`、`astronaut`、`alien`、`telescope`、`mushroom`、`bear`、`deer`、`squirrel`、`monkey`、`whale`、`dolphin`、`shark`、`turtle`、`crab`、`octopus`、`shell`、`wave`、`boat`、`island`、`berry`、`honey`。
 - 第二批有 8 張沿用別處的圖，不用畫：`rocket`、`tent` 用 `public/toys/` 的同名圖，`present` 用 `public/toys/gift-pink.webp`；`fox`、`owl`、`hedgehog`、`penguin` 用 `public/pets/` 的同名圖，`rabbit` 用 `public/pets/bunny.webp`。
-- 第二批還有 39 張沒畫。
+- 第二批還有 27 張沒畫。
 - 另外畫了 `cookie` 和 `duck`，給數學遊戲用，不在下面的清單裡。
 - 原圖在 `docs/words/`，用 `python docs/creature-preview/make_words.py` 切開、去背。
 

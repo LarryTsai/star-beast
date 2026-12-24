@@ -33,6 +33,9 @@ SHEETS = {
     "d3c1f99fecee5a78": ("moon", "earth", "planet", "comet"),
     "fbbb909027f64acd": ("astronaut", "alien", "telescope", "mushroom"),
     "f3b1340944823b56": ("bear", "deer", "squirrel", "monkey"),
+    "f16cea0290523d4c": ("whale", "dolphin", "shark", "turtle"),
+    "58fa0daba4d415a8": ("crab", "octopus", "shell", "wave"),
+    "6a3bcfdcb39e8878": ("boat", "island", "berry", "honey"),
 }
 # 沿用其他地方已經有的圖
 MASK = "words/Gemini_Generated_Image_dab340902f5179e8.jpeg"
