@@ -252,7 +252,54 @@
 | `tie.webp` | Tie 領帶 | 衣服 | 👔 |
 | `sandals.webp` | Sandals 涼鞋 | 衣服 | 👡 |
 
-還沒畫的有 129 個字：人物 22、身體 20、心情 20、玩具樂器 18、日常用品 17、自然 14、太空 9、海邊 9。
+## 第五批：身體和心情（已完成）
+
+共 40 個字，全部新畫。心情由小星獸表演，舌頭是伸舌頭的小狗。預覽：`docs/creature-preview/words-preview-10.png`。
+
+| 檔名 | 單字 | 主題 | 原本的表情符號 |
+|---|---|---|---|
+| `eye.webp` | Eye 眼睛 | 身體 | 👁️ |
+| `ear.webp` | Ear 耳朵 | 身體 | 👂 |
+| `nose.webp` | Nose 鼻子 | 身體 | 👃 |
+| `mouth.webp` | Mouth 嘴巴 | 身體 | 👄 |
+| `hand.webp` | Hand 手 | 身體 | ✋ |
+| `foot.webp` | Foot 腳 | 身體 | 🦶 |
+| `leg.webp` | Leg 腿 | 身體 | 🦵 |
+| `arm.webp` | Arm 手臂 | 身體 | 💪 |
+| `tooth.webp` | Tooth 牙齒 | 身體 | 🦷 |
+| `tongue.webp` | Tongue 舌頭 | 身體 | 👅 |
+| `finger.webp` | Finger 手指 | 身體 | ☝️ |
+| `thumb.webp` | Thumb 大拇指 | 身體 | 👍 |
+| `fist.webp` | Fist 拳頭 | 身體 | ✊ |
+| `footprints.webp` | Footprints 腳印 | 身體 | 👣 |
+| `bone.webp` | Bone 骨頭 | 身體 | 🦴 |
+| `brain.webp` | Brain 大腦 | 身體 | 🧠 |
+| `hands.webp` | Hands 雙手 | 身體 | 🙌 |
+| `eyes.webp` | Eyes 一雙眼睛 | 身體 | 👀 |
+| `beard.webp` | Beard 鬍子 | 身體 | 🧔 |
+| `nails.webp` | Nails 指甲 | 身體 | 💅 |
+| `glad.webp` | Glad 開心 | 心情 | 😄 |
+| `sad.webp` | Sad 難過 | 心情 | 😢 |
+| `angry.webp` | Angry 生氣 | 心情 | 😡 |
+| `sleepy.webp` | Sleepy 想睡 | 心情 | 😴 |
+| `surprised.webp` | Surprised 驚訝 | 心情 | 😲 |
+| `sick.webp` | Sick 生病 | 心情 | 🤒 |
+| `silly.webp` | Silly 搞笑 | 心情 | 😜 |
+| `in-love.webp` | In love 好喜歡 | 心情 | 😍 |
+| `cool.webp` | Cool 好酷 | 心情 | 😎 |
+| `scared.webp` | Scared 害怕 | 心情 | 😨 |
+| `shy.webp` | Shy 害羞 | 心情 | 😊 |
+| `excited.webp` | Excited 興奮 | 心情 | 🤩 |
+| `worried.webp` | Worried 擔心 | 心情 | 😟 |
+| `thinking.webp` | Thinking 想一想 | 心情 | 🤔 |
+| `quiet.webp` | Quiet 安靜 | 心情 | 🤫 |
+| `laughing.webp` | Laughing 大笑 | 心情 | 😂 |
+| `cold.webp` | Cold 好冷 | 心情 | 🥶 |
+| `hot.webp` | Hot 好熱 | 心情 | 🥵 |
+| `hungry.webp` | Hungry 肚子餓 | 心情 | 😋 |
+| `calm.webp` | Calm 平靜 | 心情 | 😌 |
+
+還沒畫的有 89 個字：人物 22、玩具樂器 18、日常用品 17、自然 14、太空 9、海邊 9。
 
 ## 圖到了之後
 

@@ -128,6 +128,12 @@ export interface Thing {
   answer: Line;
 }
 
+/** 心情問的是「誰」，例如「誰好熱？」；其他都問在哪裡 */
+function askedInChinese(group: WordGroup, { ask, zh, text }: Word) {
+  if (ask?.startsWith("Who ")) return `誰${zh}？`;
+  return `${group === "letters" ? `字母 ${text} ` : zh}在哪裡？`;
+}
+
 export function thingsOf(group: WordGroup): Thing[] {
   const lines = wordsOf(group);
   return WORDS[group].flatMap((word, index) =>
@@ -141,7 +147,7 @@ export function thingsOf(group: WordGroup): Thing[] {
           text: word.text,
           group,
           name: word.zh,
-          question: { id: `find-${group}-${slugOf(word)}`, text: `${word.ask}\n${group === "letters" ? `字母 ${word.text} ` : word.zh}在哪裡？` },
+          question: { id: `find-${group}-${slugOf(word)}`, text: `${word.ask}\n${askedInChinese(group, word)}` },
           answer: lines[index]!,
         }
       : [],

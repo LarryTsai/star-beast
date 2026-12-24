@@ -63,3 +63,22 @@ describe("找找看", () => {
     expect(new Set(pictures).size).toBe(pictures.length);
   });
 });
+
+describe("題目的中文", () => {
+  const textOf = (picture: string) => topicThings().find((t) => t.picture === picture)?.question.text;
+
+  it("心情問「誰」，其他問「在哪裡」", () => {
+    expect(textOf("hot")).toBe("Who is hot?\n誰好熱？");
+    expect(textOf("hand")).toBe("Where is the hand?\n手在哪裡？");
+  });
+
+  it("長得像的新圖不會出現在同一題", () => {
+    for (let run = 0; run < 100; run++) {
+      for (const { choices } of makeGame(topicThings(TOPICS.find(({ id }) => id === "feelings")))) {
+        const pictures = choices.map((c) => c.picture);
+        expect(pictures.includes("sad") && pictures.includes("worried")).toBe(false);
+        expect(pictures.includes("glad") && pictures.includes("surprised")).toBe(false);
+      }
+    }
+  });
+});

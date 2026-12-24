@@ -68,7 +68,29 @@ SHEETS = {
     "5339f6a823a030a4": ("umbrella", "backpack", "crown", "ring"),
     "b6b6e5deca7668a7": ("boots", "cap", "bow", "watch"),
     "ca3219baed97bab2": ("purse", "sunglasses", "tie", "sandals"),
+    "12714b592255a9ef": ("eye", "ear", "nose", "mouth"),
+    "69bc4463742a8893": ("hand", "foot", "leg", "arm"),
+    "2fa89ee4ad6500a0": ("finger", "thumb", "fist", "hands"),
+    "366843f35fb34bfe": ("tooth", "bone", "brain", "footprints"),
+    "f80d5df93216a0e8": ("tongue", "eyes", "beard", "nails"),
+    # 右上的拼圖有一片混色，另外重畫
+    "c35e99a51a15c66f": ("ball", None, "kite", "guitar"),
+    "8c423e3f4f7ba4a8": ("trumpet", "violin", "microphone", "basketball"),
 }
+PEOPLE = {
+    "689dd0b33c7a9af5": ("baby", "boy", "girl", "mommy"),
+    "8c3c75d3a2afe8c6": ("daddy", "grandma", "grandpa", "doctor"),
+}
+# 人物，還有小星獸表演的心情，只畫上半身，身體在中線和圖的下緣被平切
+BUSTS = PEOPLE | {
+    "643e0e273450983f": ("glad", "sad", "angry", "sleepy"),
+    "8e636742e4933cda": ("surprised", "sick", "silly", "in-love"),
+    "da2600d691160a40": ("cool", "scared", "shy", "excited"),
+    "e2325a003397440f": ("worried", "thinking", "quiet", "laughing"),
+    "8549017394c78271": ("cold", "hot", "hungry", "calm"),
+}
+SHEETS |= BUSTS
+HALF_BODY = {name for names in BUSTS.values() for name in names}
 # 沿用其他地方已經有的圖
 MASK = "words/Gemini_Generated_Image_dab340902f5179e8.jpeg"
 SLIDE = "20261215/Gemini_Generated_Image_05a5bbb712d40d64.jpeg"
@@ -96,7 +118,7 @@ GAPS = {"firecracker": (40, 120), "broccoli": (25, 60)}
 # 火焰外圈有光暈，去背後會變成白邊，只清外圈
 GLOW = {"candle": (60, 120)}
 # 裡面的白色是東西本身，不要當成縫隙挖掉
-SOLID = {"milk"}
+SOLID = {"milk", "scared"} | {name for names in PEOPLE.values() for name in names}
 
 
 def clear_gaps(im, low, high):
@@ -120,8 +142,24 @@ def clear_glow(im, low, high):
     return Image.fromarray(np.where(glow[..., None], cleared, np.asarray(im)), "RGBA")
 
 
+def round_base(im, depth=0.09):
+    """把平切的身體底部修成圓弧"""
+    px = np.asarray(im).astype(float)
+    h, w = px.shape[:2]
+    xs = np.flatnonzero((px[round(h * 0.86):, :, 3] > 127).any(0))  # 連手肘一起算，才不會切出直角
+    middle, half = (xs[0] + xs[-1]) / 2, (xs[-1] - xs[0]) / 2
+    side = np.clip(np.abs(np.arange(w) - middle) / half, 0, 1)
+    base = h - 2 - depth * h * (1 - np.sqrt(1 - side ** 2))
+    px[..., 3] *= np.clip(base - np.arange(h)[:, None], 0, 1)
+    return Image.fromarray(px.round().astype("uint8"), "RGBA")
+
+
 def save(img, name):
+    if name in HALF_BODY:  # 下面補一條白邊，去背時才分得出身體的下緣
+        img = np.pad(img[:-2], ((0, 8), (0, 0), (0, 0)), constant_values=255)
     im = img if isinstance(img, Image.Image) else cut_out(img, holes=name not in SOLID)
+    if name in HALF_BODY:
+        im = round_base(im)
     if name in GAPS:
         im = clear_gaps(im, *GAPS[name])
     if name in GLOW:
@@ -136,7 +174,8 @@ def save(img, name):
 def quarters(img, code):
     h, w = (n // 2 for n in img.shape[:2])
     # 切線上必須是白底，否則會把東西切斷
-    seam = np.concatenate([img[h - 4:h + 4].reshape(-1, 3), img[:, w - 4:w + 4].reshape(-1, 3)])
+    top = h + 2 if code in BUSTS else h - 4
+    seam = np.concatenate([img[top:h + 4].reshape(-1, 3), img[:, w - 4:w + 4].reshape(-1, 3)])
     if np.linalg.norm(seam - 255, axis=1).max() > 40:
         raise SystemExit(f"{code}：有東西跨過中線，請重新生圖")
     return img[:h, :w], img[:h, w:], img[h:, :w], img[h:, w:]
