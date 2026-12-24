@@ -1,6 +1,6 @@
 """
-把 assets/voice 的單字和加減法語音合併成每個分類一個檔案，並重寫 src/platform/recordings.ts。
-Expo 一次更新最多 1000 個檔案，單字每個都單獨放會超過。
+把 assets/voice 的單字、數字、加減法和公主語音合併成每個分類一個檔案，並重寫 src/platform/recordings.ts。
+Expo 一次更新最多 1000 個檔案，圖片和音樂也算在內，數量多的語音都要合併。
 
 用法：python scripts/pack-voice.py（make-voice.py 跑完會自動執行）
 """
@@ -16,15 +16,19 @@ words = json.loads((app.parent / "src/features/vocabulary/words.json").read_text
 lines = json.loads((app.parent / "docs/voice-en/lines-en.json").read_text(encoding="utf-8"))
 HIGHEST_NUMBER = 200
 
-single = [*(i for i in lines if not i.startswith("math-")), *(f"number-{n}" for n in range(1, HIGHEST_NUMBER + 1))]
+# 這些開頭的台詞數量多，也各合併成一個檔案
+PACKED_LINES = ("math", "princess", "dress", "quest")
+
+single = [i for i in lines if i.split("-")[0] not in PACKED_LINES]
 groups = {}
 for group, entries in words.items():
     groups[group] = []
     for entry in entries:
         name = f"{group}-{entry['en'].lower().replace(' ', '-')}"
         groups[group] += [f"word-{name}"] + ([f"find-{name}"] if "ask" in entry else [])
-# 加減法一段一段的語音很短、數量多，也合併
-groups["math"] = [i for i in lines if i.startswith("math-")]
+for start in PACKED_LINES:
+    groups[start] = [i for i in lines if i.split("-")[0] == start]
+groups["number"] = [f"number-{n}" for n in range(1, HIGHEST_NUMBER + 1)]
 
 slices = []
 for group, ids in groups.items():
@@ -41,11 +45,11 @@ for old in packs.glob("*.bin"):
 (app / "src/platform/recordings.ts").write_text(
     'import type { AudioSource } from "expo-audio";\n\n'
     "/* 由 scripts/pack-voice.py 產生，不要手動修改 */\n\n"
-    "/** 台詞和數字，一句一個檔案；這裡和 PACKED 都沒有的台詞（例如精靈的名字）用手機內建語音 */\n"
+    "/** 一句一個檔案的台詞；這裡和 PACKED 都沒有的台詞（例如精靈的名字）用手機內建語音 */\n"
     "export const RECORDINGS: Record<string, AudioSource> = {\n"
     + "".join(f'  "{i}": require("../../assets/voice/{i}.mp3"),\n' for i in single)
     + "};\n\n"
-    "/** 單字和加減法語音，每個分類合併成一個檔案 */\n"
+    "/** 單字、數字、加減法和公主語音，每個分類合併成一個檔案 */\n"
     "export const PACKS = {\n"
     + "".join(f'  {g}: require("../../assets/voice-packs/{g}.bin") as number,\n' for g in groups)
     + "};\n\n"
