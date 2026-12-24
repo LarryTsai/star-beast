@@ -117,6 +117,8 @@ export interface Thing {
   color?: string;
   shape?: string;
   count?: number;
+  /** 數的是什麼，圖檔名；沒有時數星星 */
+  counted?: string;
   text?: string;
   group: WordGroup;
   name: string;

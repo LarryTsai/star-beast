@@ -187,7 +187,7 @@ export interface Question {
   target: Thing;
   /** 包含答案，順序已打散 */
   choices: Thing[];
-  /** 加減法的題目要先演出來 */
+  /** 加減法的算式，畫在問句和選項中間 */
   story?: MathStory;
 }
 

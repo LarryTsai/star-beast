@@ -12,7 +12,7 @@ import { Creature } from "../creature/Creature";
 import { COLORS } from "../ui/theme";
 import { Button, T, useAudio } from "../ui/ui";
 import { RoomBackdrop, type Scenery } from "./RoomBackdrop";
-import { MathStoryView } from "./MathStory";
+import { MathFormula } from "./MathFormula";
 import { useQuestions } from "./useQuestions";
 import { canShow } from "./WordPicture";
 
@@ -109,7 +109,7 @@ function Round({ place, me, worn, numberRange, topic, onChange, onExit, frame }:
   const audio = useAudio();
   const [act, setAct] = useState<{ action?: ActionId; run: number }>({ run: 0 });
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const { question, index, total, finished, found, line, say, askAgain, restart, cards } = useQuestions(
+  const { question, index, total, finished, found, line, asking, answering, say, askAgain, restart, cards } = useQuestions(
     () => newGame(topic, numberRange),
     { onRight: () => setAct(({ run }) => ({ action: "celebrate", run: run + 1 })) },
   );
@@ -129,10 +129,10 @@ function Round({ place, me, worn, numberRange, topic, onChange, onExit, frame }:
 
   const story = question?.story;
   const card = Math.min((size.width - 48) / 3, size.height * (story ? 0.24 : 0.34), 190);
-  // 加減法先演一段故事，放在問句和卡片中間
-  const stage = story ? { width: Math.min(size.width - 24, 520), height: Math.min(size.height * 0.3, 260) } : undefined;
+  // 加減法的算式放在問句和卡片中間
+  const stage = story ? { width: Math.min(size.width - 24, 520), height: Math.min(size.height * 0.34, 340) } : undefined;
   // 橫放手機時高度不夠，精靈縮到卡片下面剩的空間
-  const creature = Math.min(size.width * 0.62, size.height * 0.42, size.height - card - (stage ? stage.height + 10 : 0) - 110);
+  const creature = Math.min(size.width * 0.62, size.height * 0.42, size.height - card - (stage ? stage.height + 30 : 0) - 110);
   const room = (
     <View
       style={StyleSheet.absoluteFill}
@@ -147,11 +147,13 @@ function Round({ place, me, worn, numberRange, topic, onChange, onExit, frame }:
             </View>
           )}
           <View pointerEvents="none" style={styles.bubble}>
-            <T bold live center size={1.15} color={COLORS.ink}>
+            <T bold live center size={story ? 1 : 1.15} color={COLORS.ink}>
               {line?.text ?? ""}
             </T>
           </View>
-          {story && stage && <MathStoryView key={index} story={story} {...stage} />}
+          {story && stage && (
+            <MathFormula story={story} asking={asking} answering={answering} onPress={askAgain} {...stage} />
+          )}
           {cards(card)}
         </>
       )}

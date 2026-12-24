@@ -120,6 +120,15 @@ export type LinePool = keyof typeof TEXTS;
 export interface Line {
   id: string;
   text: string;
+  /** 分段說的台詞：照順序一段一段播，畫面可以跟著亮；沒有時整句一起說 */
+  parts?: readonly LinePart[];
+}
+
+export interface LinePart {
+  id: string;
+  text: string;
+  /** 隔多久說下一段 */
+  ms: number;
 }
 
 export const linesOf = (pool: LinePool): Line[] =>

@@ -1,6 +1,6 @@
-import type { Line } from "../../engine/dialogue-engine/lines";
+import type { Line, LinePart } from "../../engine/dialogue-engine/lines";
 import { QUESTIONS_PER_GAME, type Question } from "./findGame";
-import { numberChoices } from "./numberGame";
+import { numberChoices, numberWords } from "./numberGame";
 import type { Topic } from "./topics";
 import { shuffled, type Thing } from "./vocabulary";
 
@@ -10,69 +10,67 @@ export const MATH_TOPIC: Topic = { id: "math", name: "加加減減", emoji: "➕
 /** 答案和選項都在這個範圍裡 */
 export const LOWEST = 1;
 export const HIGHEST = 10;
-/** 一次最多跑進來或離開幾個，三歲孩子也看得出來 */
+/** 一次最多加或減幾個，三歲孩子也看得出來 */
 export const MOST_CHANGE = 3;
-/** 選項是幾個東西時，最多畫幾個；更多就改用數字，卡片才數得清楚 */
+/** 選項最多畫幾個東西；更多就只寫數字，卡片才看得清楚 */
 export const MOST_DRAWN = 6;
-/** 答案不超過這個時，選項都在 MOST_DRAWN 以內，一定畫成東西讓孩子數 */
+/** 答案不超過這個時，選項都在 MOST_DRAWN 以內，一定畫出來讓孩子數 */
 export const DRAWN_ANSWER = 4;
 
 export type MathMove = "add" | "take";
 
-/** 題目裡的東西；語音檔名是「math-add-名稱」和「math-take-名稱」 */
-interface MathItem {
+/** 題目裡的東西；id 也是圖的名稱，語音檔名是「math-count-名稱-數量」和「math-ask-名稱」 */
+export interface MathItem {
   id: string;
   emoji: string;
+  /** 英文的一個和很多個 */
+  one: string;
+  many: string;
   zh: string;
   /** 量詞 */
   unit: string;
-  /** 離開的樣子：飛走、游走或被吃掉 */
-  leave: "fly" | "swim" | "eaten";
-  add: [en: string, zh: string];
-  take: [en: string, zh: string];
 }
 
 export const MATH_ITEMS: readonly MathItem[] = [
-  {
-    id: "apple", emoji: "🍎", zh: "蘋果", unit: "顆", leave: "eaten",
-    add: ["More apples are coming! How many apples now?", "又來了幾顆蘋果，現在有幾顆？"],
-    take: ["Some apples are eaten! How many apples are left?", "有蘋果被吃掉了，還剩幾顆？"],
-  },
-  {
-    id: "bird", emoji: "🐦", zh: "小鳥", unit: "隻", leave: "fly",
-    add: ["More birds fly in! How many birds now?", "又飛來幾隻小鳥，現在有幾隻？"],
-    take: ["Some birds fly away! How many birds are left?", "有小鳥飛走了，還剩幾隻？"],
-  },
-  {
-    id: "fish", emoji: "🐟", zh: "小魚", unit: "條", leave: "swim",
-    add: ["More fish swim in! How many fish now?", "又游來幾條小魚，現在有幾條？"],
-    take: ["Some fish swim away! How many fish are left?", "有小魚游走了，還剩幾條？"],
-  },
-  {
-    id: "cookie", emoji: "🍪", zh: "餅乾", unit: "片", leave: "eaten",
-    add: ["Here are more cookies! How many cookies now?", "又多了幾片餅乾，現在有幾片？"],
-    take: ["Some cookies are eaten! How many cookies are left?", "有餅乾被吃掉了，還剩幾片？"],
-  },
-  {
-    id: "balloon", emoji: "🎈", zh: "氣球", unit: "顆", leave: "fly",
-    add: ["Here come more balloons! How many balloons now?", "又來了幾顆氣球，現在有幾顆？"],
-    take: ["Some balloons fly away! How many balloons are left?", "有氣球飛走了，還剩幾顆？"],
-  },
-  {
-    id: "duck", emoji: "🦆", zh: "鴨子", unit: "隻", leave: "swim",
-    add: ["More ducks swim in! How many ducks now?", "又游來幾隻鴨子，現在有幾隻？"],
-    take: ["Some ducks swim away! How many ducks are left?", "有鴨子游走了，還剩幾隻？"],
-  },
+  { id: "apple", emoji: "🍎", one: "apple", many: "apples", zh: "蘋果", unit: "顆" },
+  { id: "bird", emoji: "🐦", one: "bird", many: "birds", zh: "小鳥", unit: "隻" },
+  { id: "fish", emoji: "🐟", one: "fish", many: "fish", zh: "魚", unit: "隻" },
+  { id: "cookie", emoji: "🍪", one: "cookie", many: "cookies", zh: "餅乾", unit: "片" },
+  { id: "balloon", emoji: "🎈", one: "balloon", many: "balloons", zh: "氣球", unit: "顆" },
+  { id: "duck", emoji: "🦆", one: "duck", many: "ducks", zh: "鴨子", unit: "隻" },
 ];
 
-/** 題目要演出來的故事：一開始有 start 個，接著跑進來或離開 change 個 */
+/** 一條算式：start 個加上或減掉 change 個 */
 export interface MathStory {
   move: MathMove;
   start: number;
   change: number;
-  emoji: string;
-  leave: MathItem["leave"];
+  item: MathItem;
 }
+
+/** 每一段說多久；說完停一下再換下一段，孩子跟得上 */
+const COUNT_MS = 1700;
+const SIGN_MS = 1200;
+
+const countPart = (n: number, item: MathItem): LinePart => ({
+  id: `math-count-${item.id}-${n}`,
+  text: `${numberWords(n)} ${n === 1 ? item.one : item.many}`,
+  ms: COUNT_MS,
+});
+const SIGN: Record<MathMove, LinePart> = {
+  add: { id: "math-plus", text: "plus", ms: SIGN_MS },
+  take: { id: "math-minus", text: "minus", ms: SIGN_MS },
+};
+const EQUALS: LinePart = { id: "math-equals", text: "equals", ms: SIGN_MS };
+const askPart = (item: MathItem): LinePart => ({ id: `math-ask-${item.id}`, text: `equals how many ${item.many}?`, ms: COUNT_MS });
+
+/** 問題的每一段，順序和畫面上的算式一樣：第一組、加或減、第二組、問號 */
+export const ASK_STEP = { start: 0, sign: 1, change: 2, result: 3 } as const;
+/** 答對時說「等於」和答案 */
+export const ANSWER_STEP = { equals: 0, result: 1 } as const;
+
+const sentence = (parts: readonly LinePart[]) =>
+  parts.map(({ text }, i) => (i === 0 ? text : text[0]!.toLowerCase() + text.slice(1))).join(" ");
 
 export const resultOf = ({ move, start, change }: Pick<MathStory, "move" | "start" | "change">) =>
   move === "add" ? start + change : start - change;
@@ -94,13 +92,12 @@ function allStories(move: MathMove): Pick<MathStory, "move" | "start" | "change"
   return stories;
 }
 
-const NUMBER_WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
-
 function choiceThing(n: number, item: MathItem, drawn: boolean): Thing {
   return {
     picture: `math-${n}`,
-    // 畫成幾個東西，或直接寫數字
-    ...(drawn ? { count: n, emoji: item.emoji } : { text: String(n) }),
+    // 卡片上一定有數字；數量少時上面再畫出來，和算式一樣圖和數字放在一起
+    text: String(n),
+    ...(drawn && { count: n, counted: item.id, emoji: item.emoji }),
     group: "counting",
     name: `${n} ${item.unit}`,
     question: { id: "", text: "" },
@@ -130,13 +127,21 @@ export function makeMathGame(): Question[] {
     const answer = resultOf(story);
     const numbers = choicesFor(answer, answer <= DRAWN_ANSWER ? MOST_DRAWN : HIGHEST);
     const drawn = Math.max(...numbers) <= MOST_DRAWN;
-    const [en, zh] = item[story.move];
     const word = story.move === "add" ? "加" : "減";
-    const question: Line = { id: `math-${story.move}-${item.id}`, text: `${en}\n${zh}` };
-    // 答對時唸數字，字幕用中文說出算式
+    const { unit, zh } = item;
+    const left = [countPart(story.start, item), SIGN[story.move], countPart(story.change, item)];
+    const formula = `${story.start} ${unit}${zh}${word} ${story.change} ${unit}`;
+    const asked = [...left, askPart(item)];
+    const question: Line = {
+      id: `math-${story.move}-${item.id}-${story.start}-${story.change}`,
+      text: `${sentence(asked)}\n${formula}，等於幾${unit}？`,
+      parts: asked,
+    };
+    const result = countPart(answer, item);
     const said: Line = {
-      id: `number-${answer}`,
-      text: `${NUMBER_WORDS[answer]}!\n${story.start} ${item.unit}${word} ${story.change} ${item.unit}，是 ${answer} ${item.unit}！`,
+      id: `${question.id}-answer`,
+      text: `${sentence([...left, EQUALS, result])}!\n${formula}，等於 ${answer} ${unit}！`,
+      parts: [EQUALS, result],
     };
     const choices = numbers.map((n) => {
       const thing = choiceThing(n, item, drawn);
@@ -145,13 +150,18 @@ export function makeMathGame(): Question[] {
     return {
       target: choices.find((thing) => thing.picture === `math-${answer}`)!,
       choices,
-      story: { ...story, emoji: item.emoji, leave: item.leave },
+      story: { ...story, item },
     };
   });
 }
 
-/** 題目要錄的英文語音，給 lines-en.json 對照用 */
-export const mathLines = (): Line[] =>
-  MATH_ITEMS.flatMap((item) =>
-    (["add", "take"] as const).map((move) => ({ id: `math-${move}-${item.id}`, text: `${item[move][0]}\n${item[move][1]}` })),
-  );
+/** 要錄的英文語音，給 lines-en.json 對照用 */
+export const mathLines = (): LinePart[] => [
+  SIGN.add,
+  SIGN.take,
+  EQUALS,
+  ...MATH_ITEMS.flatMap((item) => [
+    askPart(item),
+    ...Array.from({ length: HIGHEST }, (_, i) => countPart(i + 1, item)),
+  ]),
+];

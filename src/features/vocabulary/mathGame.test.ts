@@ -15,7 +15,7 @@ describe("加加減減", () => {
       expect(game.filter(({ story }) => story!.move === "add")).toHaveLength(QUESTIONS_PER_GAME / 2);
       expect(game.filter(({ story }) => isSmall(story!)).length).toBeGreaterThanOrEqual(QUESTIONS_PER_GAME / 2);
       // 相鄰兩題用不同的東西
-      for (let i = 1; i < game.length; i++) expect(game[i]!.story!.emoji).not.toBe(game[i - 1]!.story!.emoji);
+      for (let i = 1; i < game.length; i++) expect(game[i]!.story!.item).not.toBe(game[i - 1]!.story!.item);
     }
   });
 
@@ -32,8 +32,16 @@ describe("加加減減", () => {
         expect(change).toBeLessThanOrEqual(MOST_CHANGE);
         expect(choices).toContain(target);
         expect(target.picture).toBe(`math-${answer}`);
-        expect(target.answer.id).toBe(`number-${answer}`);
-        expect(target.question.id).toMatch(new RegExp(`^math-${move}-`));
+        const { id } = story!.item;
+        // 說的順序和算式一樣：第一組、加或減、第二組、等於幾個
+        const said = (line: { parts?: readonly { id: string }[] }) => line.parts!.map((part) => part.id);
+        expect(said(target.question)).toEqual([
+          `math-count-${id}-${start}`,
+          move === "add" ? "math-plus" : "math-minus",
+          `math-count-${id}-${change}`,
+          `math-ask-${id}`,
+        ]);
+        expect(said(target.answer)).toEqual(["math-equals", `math-count-${id}-${answer}`]);
       }
     }
   });
@@ -42,7 +50,7 @@ describe("加加減減", () => {
     for (let run = 0; run < RUNS; run++) {
       for (const { choices } of makeMathGame()) {
         expect(choices).toHaveLength(3);
-        const numbers = choices.map((c) => c.count ?? Number(c.text));
+        const numbers = choices.map((c) => Number(c.text));
         for (const n of numbers) {
           expect(n).toBeGreaterThanOrEqual(LOWEST);
           expect(n).toBeLessThanOrEqual(HIGHEST);
@@ -51,10 +59,11 @@ describe("加加減減", () => {
         expect(numbers.includes(6) && numbers.includes(9)).toBe(false);
         const drawn = choices.filter((c) => c.count !== undefined);
         expect([0, 3]).toContain(drawn.length);
+        for (const c of drawn) expect(c.count).toBe(Number(c.text));
         if (drawn.length) expect(Math.max(...numbers)).toBeLessThanOrEqual(MOST_DRAWN);
         // 答案小的題目一定畫成東西
         const answer = choices.find((c) => c.answer.id)!;
-        if ((answer.count ?? Number(answer.text)) <= DRAWN_ANSWER) expect(drawn).toHaveLength(3);
+        if (Number(answer.text) <= DRAWN_ANSWER) expect(drawn).toHaveLength(3);
       }
     }
   });
@@ -75,8 +84,15 @@ describe("加加減減", () => {
     }
   });
 
-  it("每句題目都有英文錄音台詞", () => {
+  it("一個用單數，很多個用複數", () => {
+    const said = new Map(mathLines().map(({ id, text }) => [id, text]));
+    expect(said.get("math-count-apple-1")).toBe("One apple");
+    expect(said.get("math-count-apple-2")).toBe("Two apples");
+    expect(said.get("math-count-fish-3")).toBe("Three fish");
+  });
+
+  it("每一段都有英文錄音台詞", () => {
     const recorded: Record<string, string> = lines;
-    for (const line of mathLines()) expect(recorded[line.id], line.id).toBe(line.text.split("\n")[0]);
+    for (const line of mathLines()) expect(recorded[line.id], line.id).toBe(line.text);
   });
 });

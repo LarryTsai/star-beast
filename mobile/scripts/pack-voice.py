@@ -1,5 +1,5 @@
 """
-把 assets/voice 的單字語音合併成每個分類一個檔案，並重寫 src/platform/recordings.ts。
+把 assets/voice 的單字和加減法語音合併成每個分類一個檔案，並重寫 src/platform/recordings.ts。
 Expo 一次更新最多 1000 個檔案，單字每個都單獨放會超過。
 
 用法：python scripts/pack-voice.py（make-voice.py 跑完會自動執行）
@@ -16,19 +16,26 @@ words = json.loads((app.parent / "src/features/vocabulary/words.json").read_text
 lines = json.loads((app.parent / "docs/voice-en/lines-en.json").read_text(encoding="utf-8"))
 HIGHEST_NUMBER = 200
 
-single = [*lines, *(f"number-{n}" for n in range(1, HIGHEST_NUMBER + 1))]
-slices = []
+single = [*(i for i in lines if not i.startswith("math-")), *(f"number-{n}" for n in range(1, HIGHEST_NUMBER + 1))]
+groups = {}
 for group, entries in words.items():
-    content = bytearray()
+    groups[group] = []
     for entry in entries:
         name = f"{group}-{entry['en'].lower().replace(' ', '-')}"
-        for line_id in [f"word-{name}"] + ([f"find-{name}"] if "ask" in entry else []):
-            sound = (voice / f"{line_id}.mp3").read_bytes()
-            slices.append((line_id, group, len(content), len(sound)))
-            content += sound
+        groups[group] += [f"word-{name}"] + ([f"find-{name}"] if "ask" in entry else [])
+# 加減法一段一段的語音很短、數量多，也合併
+groups["math"] = [i for i in lines if i.startswith("math-")]
+
+slices = []
+for group, ids in groups.items():
+    content = bytearray()
+    for line_id in ids:
+        sound = (voice / f"{line_id}.mp3").read_bytes()
+        slices.append((line_id, group, len(content), len(sound)))
+        content += sound
     (packs / f"{group}.bin").write_bytes(content)
 for old in packs.glob("*.bin"):
-    if old.stem not in words:
+    if old.stem not in groups:
         old.unlink()
 
 (app / "src/platform/recordings.ts").write_text(
@@ -38,14 +45,14 @@ for old in packs.glob("*.bin"):
     "export const RECORDINGS: Record<string, AudioSource> = {\n"
     + "".join(f'  "{i}": require("../../assets/voice/{i}.mp3"),\n' for i in single)
     + "};\n\n"
-    "/** 單字語音，每個分類合併成一個檔案 */\n"
+    "/** 單字和加減法語音，每個分類合併成一個檔案 */\n"
     "export const PACKS = {\n"
-    + "".join(f'  {g}: require("../../assets/voice-packs/{g}.bin") as number,\n' for g in words)
+    + "".join(f'  {g}: require("../../assets/voice-packs/{g}.bin") as number,\n' for g in groups)
     + "};\n\n"
-    "/** 單字在合併檔裡的 [分類, 開始位置, 長度] */\n"
+    "/** 每一句在合併檔裡的 [分類, 開始位置, 長度] */\n"
     "export const PACKED: Record<string, readonly [keyof typeof PACKS, number, number]> = {\n"
     + "".join(f'  "{i}": ["{g}", {start}, {size}],\n' for i, g, start, size in slices)
     + "};\n",
     encoding="utf-8",
 )
-print(f"{len(single)} 個單獨的檔案，{len(slices)} 個單字合併成 {len(words)} 個檔案")
+print(f"{len(single)} 個單獨的檔案，{len(slices)} 句合併成 {len(groups)} 個檔案")

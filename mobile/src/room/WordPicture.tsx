@@ -94,6 +94,17 @@ const PICTURES: Record<string, ImageSourcePropType> = {
 export const canShow = ({ picture, emoji, color, shape, count, text }: Thing) =>
   picture in PICTURES || (emoji ?? color ?? shape ?? count ?? text) !== undefined;
 
+/** 單獨一個東西：有圖用圖，沒有就用表情符號 */
+export function Picture({ picture, emoji, size }: { picture: string; emoji?: string; size: number }) {
+  const source = PICTURES[picture];
+  if (source) return <Image source={source} fadeDuration={0} accessibilityIgnoresInvertColors style={{ width: size, height: size }} />;
+  return (
+    <Text allowFontScaling={false} style={{ width: size, fontSize: size * 0.78, lineHeight: size, textAlign: "center" }}>
+      {emoji}
+    </Text>
+  );
+}
+
 export function WordPicture({ thing, size }: { thing: Thing; size: number }) {
   const picture = PICTURES[thing.picture];
   if (picture) {
@@ -112,18 +123,20 @@ export function WordPicture({ thing, size }: { thing: Thing; size: number }) {
   if (thing.count) {
     // 一到四個排兩欄，更多排三或四欄，十個以上一排五個，孩子可以五個五個數
     const columns = thing.count === 1 ? 1 : thing.count <= 4 ? 2 : thing.count <= 9 ? 3 : thing.count <= 10 ? 4 : 5;
-    const each = size / Math.max(columns, 2);
+    const { counted, emoji, text } = thing;
+    // 加減法的選項上面是圖、下面是數字，圖要小一點
+    const each = (text ? size * 0.68 : size) / Math.max(columns, 2);
     return (
-      <View style={[styles.many, { width: each * columns }]}>
-        {Array.from({ length: thing.count }, (_, i) =>
-          // 加減法的選項畫題目裡的東西，其他畫星星
-          thing.emoji ? (
-            <Text key={i} allowFontScaling={false} style={{ width: each, fontSize: each * 0.78, lineHeight: each, textAlign: "center" }}>
-              {thing.emoji}
-            </Text>
-          ) : (
-            <Image key={i} source={PICTURES.star!} fadeDuration={0} style={{ width: each, height: each }} />
-          ),
+      <View style={styles.counted}>
+        <View style={[styles.many, { width: each * columns }]}>
+          {Array.from({ length: thing.count }, (_, i) => (
+            <Picture key={i} picture={counted ?? "star"} emoji={emoji} size={each} />
+          ))}
+        </View>
+        {text && (
+          <Text allowFontScaling={false} style={[styles.text, { fontSize: size * 0.36, lineHeight: size * 0.4 }]}>
+            {text}
+          </Text>
         )}
       </View>
     );
@@ -145,6 +158,7 @@ export function WordPicture({ thing, size }: { thing: Thing; size: number }) {
 
 const styles = StyleSheet.create({
   color: { borderWidth: 2, borderColor: "rgba(35, 38, 79, 0.25)" },
+  counted: { alignItems: "center" },
   many: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
   text: { fontWeight: "800", color: "#3d46b8", textAlign: "center", includeFontPadding: false },
 });

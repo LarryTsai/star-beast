@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { pickLine, type Line } from "@game/engine/dialogue-engine/lines";
+import { pickLine, type Line, type LinePart } from "@game/engine/dialogue-engine/lines";
 import type { Question } from "@game/features/vocabulary/findGame";
 import type { Thing } from "@game/features/vocabulary/vocabulary";
 import { COLORS } from "../ui/theme";
@@ -31,12 +31,26 @@ export function useQuestions(first: () => Question[], { active = true, review = 
   const [found, setFound] = useState(false);
   const [line, setLine] = useState<Line>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** 分段說的台詞說到第幾段 */
+  const [part, setPart] = useState(0);
+  const partTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const question = active ? questions[index] : undefined;
 
   function say(next: Line) {
+    clearTimeout(partTimer.current);
     setLine(next);
-    audio.speak(next, true);
+    if (next.parts) sayPart(next.parts, 0);
+    else audio.speak(next, true);
   }
+
+  function sayPart(parts: readonly LinePart[], at: number) {
+    const now = parts[at]!;
+    setPart(at);
+    audio.speak(now, true);
+    if (at + 1 < parts.length) partTimer.current = setTimeout(() => sayPart(parts, at + 1), now.ms);
+  }
+
+  useEffect(() => () => clearTimeout(partTimer.current), []);
 
   useEffect(() => {
     if (!question) return;
@@ -44,6 +58,7 @@ export function useQuestions(first: () => Question[], { active = true, review = 
     // 換題或離開時，取消還沒說的話
     return () => {
       clearTimeout(timer.current);
+      clearTimeout(partTimer.current);
       audio.hush();
     };
   }, [question, audio]);
@@ -84,6 +99,10 @@ export function useQuestions(first: () => Question[], { active = true, review = 
     finished: index >= questions.length,
     found,
     line,
+    /** 題目說到第幾段；正在說別的（例如再找找看）時是 undefined */
+    asking: !question || found ? undefined : line === question.target.question ? part : wrong.length === 0 ? 0 : undefined,
+    /** 答對後，答案說到第幾段 */
+    answering: found ? part : undefined,
     say,
     askAgain() {
       if (!question) return;
