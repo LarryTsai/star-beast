@@ -5,6 +5,7 @@ import { chosenHabits, habitReason, habitsDoneOn, habitsInOrder, type Habit } fr
 import type { Game } from "@game/features/star-system/useGame";
 import { COLORS } from "../ui/theme";
 import { Page, ParentGate, T, useAudio } from "../ui/ui";
+import { HabitFigure } from "./HabitFigure";
 
 interface Props {
   game: Game;
@@ -56,7 +57,7 @@ export function HabitScreen({ game, dayPart, onExit, onDone }: Props) {
               }}
               style={({ pressed }) => [styles.card, finished && styles.finished, pressed && styles.pressed]}
             >
-              <T size={3.2}>{habit.emoji}</T>
+              <HabitFigure habit={habit} size={94} />
               <T bold center size={1.1} color={COLORS.ink}>
                 {habit.name}
               </T>
